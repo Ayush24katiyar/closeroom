@@ -88,6 +88,9 @@ async def send_magic_link_email(
     upload_url: str,
     expires_at: datetime,
     outstanding_count: int,
+    firm_id: UUID,
+    related_type: str = "document_request",
+    related_id: UUID,
 ) -> EmailOutbox:
     subject = f"{firm_name} requested documents: {request_title}"
     body = "\n".join(
@@ -120,7 +123,9 @@ async def send_magic_link_email(
         subject=subject,
         body=body,
         kind=EMAIL_KIND_MAGIC_LINK,
-        firm_id=None,
+        firm_id=firm_id,
+        related_type=related_type,
+        related_id=related_id,
     )
 
 
@@ -143,6 +148,9 @@ async def send_reminder_email(
     upload_url: str,
     kind: str,
     outstanding_count: int,
+    firm_id: UUID,
+    related_type: str = "document_request",
+    related_id: UUID,
 ) -> EmailOutbox:
     intro = _REMINDER_INTROS.get(kind, "This is a reminder that your documents are still outstanding.")
     subject_prefix = "Overdue" if kind == "overdue" else "Reminder"
@@ -177,5 +185,7 @@ async def send_reminder_email(
         subject=subject,
         body=body,
         kind=str(kind),
-        firm_id=None,
+        firm_id=firm_id,
+        related_type=related_type,
+        related_id=related_id,
     )

@@ -5,6 +5,7 @@ The database stores ``storage_path`` as a POSIX-style path relative to the uploa
 """
 
 import hashlib
+import logging
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,6 +16,8 @@ from fastapi.concurrency import run_in_threadpool
 
 from app.core.config import settings
 from app.core.errors import FileTooLargeError, UnsupportedFileTypeError
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -30,8 +33,11 @@ class StoredFile:
 def resolve_stored_path(storage_path: str) -> Path:
     """Resolve a stored relative path to an absolute path inside the upload root.
 
-    Raises ValueError when the path would escape the upload root (path traversal).
+    Raises ValueError when the path is empty/blank or would escape the upload root
+    (path traversal).
     """
+    if not storage_path or not storage_path.strip():
+        raise ValueError("Storage path must not be empty.")
     root = settings.upload_root
     candidate = (root / storage_path).resolve()
     if candidate != root and root not in candidate.parents:
@@ -91,6 +97,7 @@ async def delete_stored_file(storage_path: str) -> None:
     try:
         target = resolve_stored_path(storage_path)
     except ValueError:
+        logger.warning("Refusing to delete unsafe storage path: %r", storage_path)
         return
     try:
         await run_in_threadpool(target.unlink)

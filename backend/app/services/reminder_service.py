@@ -6,6 +6,7 @@ A reminder is only scheduled when its fire time is still in the future.
 
 from datetime import date, datetime, time, timedelta, timezone
 
+from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -117,11 +118,25 @@ async def send_reminder_now(
     client: Client,
     firm: Firm,
     recipient_email: str,
-    outstanding_count: int,
+    outstanding_count: int | None = None,
     now: datetime | None = None,
 ) -> Reminder:
-    """Send a manual reminder immediately with a freshly issued upload link."""
+    """Send a manual reminder immediately with a freshly issued upload link.
+
+    When ``outstanding_count`` is omitted it is computed from ``request.items``
+    (which must be loaded). The caller must record the ``reminder.sent`` audit entry
+    with the acting user (``actor_type = "user"``, ``actor_user_id`` per the contract).
+    """
     now = now or datetime.now(timezone.utc)
+    if outstanding_count is None:
+        try:
+            request.items
+        except InvalidRequestError as exc:
+            raise ValueError(
+                "send_reminder_now requires request.items to be loaded when "
+                "outstanding_count is not provided."
+            ) from exc
+        outstanding_count = len(outstanding_items(request))
     issued = await issue_upload_token(
         session,
         firm_id=request.firm_id,
@@ -140,6 +155,9 @@ async def send_reminder_now(
         upload_url=issued.upload_url,
         kind=ReminderKind.MANUAL.value,
         outstanding_count=outstanding_count,
+        firm_id=request.firm_id,
+        related_type="document_request",
+        related_id=request.id,
     )
     reminder = Reminder(
         firm_id=request.firm_id,
@@ -204,6 +222,9 @@ async def process_due_reminders(
             upload_url=issued.upload_url,
             kind=reminder.kind,
             outstanding_count=len(outstanding),
+            firm_id=request.firm_id,
+            related_type="document_request",
+            related_id=request.id,
         )
         reminder.status = ReminderStatus.SENT.value
         reminder.sent_at = now

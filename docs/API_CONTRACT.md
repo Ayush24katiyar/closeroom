@@ -19,7 +19,7 @@ All endpoints below are relative to **`/api/v1`** (e.g. `GET /api/v1/health`).
 | Pagination | `limit` integer `1–200` (default `50`), `offset` integer `>= 0` (default `0`). Out-of-range → `422 validation_error`. List responses carry `total` = number of matching rows before pagination. |
 | Partial updates | `PATCH` bodies apply only the fields present in the payload. `null` clears a nullable field. |
 | Tenancy | Every authenticated endpoint is scoped to the caller's firm (`auth.firm.id`). Resources owned by another firm are reported as `404 not_found` — never `403` — so their existence is not leaked. |
-| Emails | Addresses are matched case-insensitively: store and compare `email.strip().lower()` for users; client `contact_email` is stored as submitted (validated by Pydantic `EmailStr`). |
+| Emails | Addresses are matched case-insensitively: user account emails use `normalize_email()` from `app.core.security` (trimmed + lowercased) for register, login lookup and storage; client `contact_email` is stored as submitted (validated by Pydantic `EmailStr`). |
 
 ### 1.1 Authentication
 
@@ -184,7 +184,8 @@ parentheses = Phase 2 feature builder responsible (see `docs/ARCHITECTURE.md`).
 | GET | `/auth/me` | yes | — | `200 AuthResponse` | `401` |
 
 Rules:
-- Register creates the firm (`Firm.name = firm_name`) and the first user (`role = "owner"`, `email` lowercased, argon2 password hash) together. Email uniqueness is global (case-insensitive); duplicate → `409 conflict` (`code: "conflict"`).
+- Register creates the firm (`Firm.name = firm_name`) and the first user (`role = "owner"`, `email` stored via `normalize_email()`, argon2 password hash) together. Email uniqueness is global (case-insensitive); duplicate → `409 conflict` (`code: "conflict"`).
+- Login lookup must apply `normalize_email()` to the submitted email before querying users.
 - `UserOut.email` is always lowercase. `AuthResponse.firm` is the user's firm.
 - Register / login / me issue the cookie with `set_auth_cookie(response, token)` from `app/api/cookies.py`; the token is `create_access_token(user.id, firm.id)`. Logout uses `clear_auth_cookie(response)`.
 - Audit: `user.registered` (see §4).
@@ -265,7 +266,7 @@ All require auth and are firm-scoped. Every endpoint returning a request returns
 - `422 validation_error` when the request has no items, or the client has no `contact_email` ("Client has no contact email.").
 - On first send (`draft`): `status = "sent"`, `sent_at = now`, `completed_at = null`. On re-send (`sent` / `in_progress`): status unchanged, original `sent_at` kept.
 - Token: revoke all active tokens for the request (`revoked_at = now`), then issue a fresh one via `upload_token_service.issue_upload_token` (expires `now + UPLOAD_TOKEN_EXPIRE_HOURS`, default 336 h = 14 days). So only the newest link works after a re-send.
-- Email: `send_magic_link_email(...)` → outbox row `kind = "magic_link"`, `to_email = client.contact_email`, `outstanding_count` = number of items with status `pending` or `changes_requested`.
+- Email: `send_magic_link_email(...)` with `firm_id=request.firm_id, related_id=request.id` (and optional `related_type`, default `"document_request"`) → outbox row `kind = "magic_link"`, `firm_id = request.firm_id`, `related_type = "document_request"`, `related_id = request.id`, `to_email = client.contact_email`, `outstanding_count` = number of items with status `pending` or `changes_requested`.
 - Reminders: `schedule_request_reminders(session, request=request, recipient_email=client.contact_email)` — cancels previously scheduled ones and creates future ones from `due_date` (`before_due` at `due_date − REMINDER_DAYS_BEFORE` days 09:00 UTC; `overdue` at `due_date + REMINDER_DAYS_OVERDUE` days 09:00 UTC; only entries still in the future; none when `due_date` is null).
 - Audit `request.sent`. Respond `{request, upload_url, expires_at}` where `upload_url = "{FRONTEND_URL}/upload/{raw_token}"`.
 
@@ -287,10 +288,10 @@ All require auth and are firm-scoped. Every endpoint returning a request returns
 - Request must be `sent` or `in_progress` → else `409 conflict`.
 - Client must have `contact_email` → else `422 validation_error`.
 - At least one outstanding item (`pending` / `changes_requested`) → else `409 conflict` ("No outstanding items to remind about.").
-- Calls `reminder_service.send_reminder_now(...)`: issues a fresh upload token (existing active links are **not** revoked; every link stays valid until its own expiry), queues the reminder email (`kind = "manual"`, `outstanding_count` = outstanding item count), inserts a `Reminder` row with `kind = "manual"`, `status = "sent"`, `scheduled_for = sent_at = now`. Returns that row as `ReminderOut`.
+- Calls `reminder_service.send_reminder_now(...)`: issues a fresh upload token (existing active links are **not** revoked; every link stays valid until its own expiry), queues the reminder email (`kind = "manual"`, `outstanding_count` = outstanding item count, `firm_id=request.firm_id`, `related_type="document_request"`, `related_id=request.id`), inserts a `Reminder` row with `kind = "manual"`, `status = "sent"`, `scheduled_for = sent_at = now`. Returns that row as `ReminderOut`. (`outstanding_count` may be omitted when `request.items` is loaded; the service then counts `pending` + `changes_requested`.)
 - Audit `reminder.sent` with the acting user (`actor_type = "user"`, `actor_user_id = auth.user.id`).
 
-**Background reminder processing (no HTTP endpoint):** a CLI job (builder E, `app/jobs/`) calls `process_due_reminders(session, now=None)` and commits. For each due `scheduled` reminder: cancelled if the request is missing or in `draft` / `complete` / `cancelled` or has no outstanding items; otherwise a fresh token is issued, the reminder email is queued (`kind` = reminder kind), the reminder is marked `sent` (`sent_at = now`) and audit `reminder.sent` is recorded with `actor_type = "system"`. Returns `{"sent": n, "cancelled": m}`.
+**Background reminder processing (no HTTP endpoint):** a CLI job (builder E, `app/jobs/`) calls `process_due_reminders(session, now=None)` and commits. For each due `scheduled` reminder: cancelled if the request is missing or in `draft` / `complete` / `cancelled` or has no outstanding items; otherwise a fresh token is issued, the reminder email is queued (`kind` = reminder kind, `firm_id=request.firm_id`, `related_type="document_request"`, `related_id=request.id`), the reminder is marked `sent` (`sent_at = now`) and audit `reminder.sent` is recorded with `actor_type = "system"`. Returns `{"sent": n, "cancelled": m}`.
 
 ### 3.6 Public uploads (builder D — router prefix `/public`, **no auth**)
 
@@ -402,7 +403,10 @@ Recording is `await record_audit(session, ...)` from `app/services/audit_service
 ## 5. Email outbox
 
 All outgoing mail is queued in `email_outbox` by `app/services/email_service.py`
-(`queue_email`, `send_magic_link_email`, `send_reminder_email`). There is no real
+(`queue_email`, `send_magic_link_email`, `send_reminder_email`). The two send helpers
+require keyword-only `firm_id` and `related_id`, with `related_type` defaulting to
+`"document_request"`; callers pass `firm_id=request.firm_id, related_id=request.id`.
+There is no real
 transport in v1; a worker/CLI can later read `sent_at IS NULL` rows. Bodies are plain
 text, mention CloseRoom and the firm name, contain the upload URL, and state the number
 of outstanding documents. `kind` values: `magic_link`, `before_due`, `overdue`, `manual`.

@@ -12,6 +12,11 @@ _ALGORITHM = "HS256"
 _password_hash = PasswordHash.recommended()
 
 
+def normalize_email(email: str) -> str:
+    """Canonical form for account emails: trimmed + lowercased."""
+    return email.strip().lower()
+
+
 def hash_password(password: str) -> str:
     return _password_hash.hash(password)
 

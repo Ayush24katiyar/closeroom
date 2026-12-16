@@ -12,9 +12,10 @@ Design notes for feature builders
   sessions on the test database with the same commit/rollback semantics as production.
 * **``db_session``** — a plain ``AsyncSession`` on the test database for arranging and
   asserting data directly. Commit explicitly for anything that must persist; uncommitted
-  work is rolled back at teardown. Data committed by one test is visible to later tests
-  in the same session, so every test must create its own unique rows (never depend on
-  data left behind by another test).
+  work is rolled back at teardown.
+* **``clean_database``** (autouse, function-scoped) — truncates every ORM table
+  (``RESTART IDENTITY CASCADE``) after each test, including on failure, so each test
+  starts with an empty database and committed rows never leak between tests.
 * **One event loop.** ``[tool.pytest.ini_options]`` pins both the fixture loop scope and
   the test loop scope to ``session``. Async fixtures that create their own engines or
   clients should be declared with ``@pytest_asyncio.fixture(loop_scope="session")``
@@ -30,6 +31,7 @@ from dataclasses import dataclass
 import asyncpg
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -98,6 +100,17 @@ async def test_database() -> AsyncIterator[TestDatabase]:
             await admin.execute(f'DROP DATABASE IF EXISTS "{db_name}" WITH (FORCE)')
         finally:
             await admin.close()
+
+
+@pytest_asyncio.fixture(autouse=True, loop_scope="session")
+async def clean_database(test_database: TestDatabase) -> AsyncIterator[None]:
+    """Wipe every table after each test so committed rows never leak between tests."""
+    try:
+        yield
+    finally:
+        table_names = ", ".join(table.name for table in Base.metadata.sorted_tables)
+        async with test_database.engine.begin() as conn:
+            await conn.execute(text(f"TRUNCATE TABLE {table_names} RESTART IDENTITY CASCADE"))
 
 
 @pytest_asyncio.fixture(loop_scope="session")

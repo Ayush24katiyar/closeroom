@@ -81,7 +81,7 @@ Request flow: **router → service → repository → database**.
 | Module | Purpose |
 |---|---|
 | `app/core/config.py` | `settings` (pydantic-settings, reads `backend/.env` regardless of cwd). `settings.upload_root` = absolute upload dir (relative `UPLOAD_DIR` resolves against `backend/`). |
-| `app/core/security.py` | `hash_password`, `verify_password` (pwdlib argon2), `create_access_token`, `decode_access_token` (PyJWT HS256; claims `sub`, `firm`, `iat`, `exp`). |
+| `app/core/security.py` | `normalize_email` (trim + lowercase), `hash_password`, `verify_password` (pwdlib argon2), `create_access_token`, `decode_access_token` (PyJWT HS256; claims `sub`, `firm`, `iat`, `exp`). |
 | `app/core/errors.py` | `AppError` hierarchy + FastAPI exception handlers. Error body: `{"detail", "code", "errors"?}`. |
 | `app/db/base.py`, `app/db/session.py` | Declarative base; async engine, sessionmaker, `get_db` (commit on success / rollback on exception). |
 | `app/models/` | SQLAlchemy models, `enums.py` (`StrEnum`s), `mixins.py` (timestamps). |
@@ -139,7 +139,9 @@ api  ──►  services  ──►  repositories  ──►  models / db
   default messages are fine to override with clearer human text.
 
 ### Security
-- Passwords: argon2 via `hash_password` / `verify_password`; emails lowercased.
+- Passwords: argon2 via `hash_password` / `verify_password`; account emails are
+  normalized with `normalize_email()` (trimmed + lowercased) on register, login lookup
+  and storage so email uniqueness and login are truly case-insensitive.
 - Sessions: JWT in `closeroom_session` cookie (`HttpOnly`, `SameSite=Lax`,
   `Secure` per `COOKIE_SECURE`, `Path=/`, `Max-Age` = expire minutes) or
   `Authorization: Bearer`. `get_current_auth` checks the cookie first, verifies the
@@ -163,6 +165,10 @@ api  ──►  services  ──►  repositories  ──►  models / db
 ### Emails
 - Never send directly. Queue rows in `email_outbox` through `email_service`
   (`queue_email`, `send_magic_link_email`, `send_reminder_email`); plain-text bodies.
+- `send_magic_link_email` and `send_reminder_email` require keyword-only `firm_id`
+  and `related_id` (plus optional `related_type`, default `"document_request"`) so
+  outbox rows are never orphaned. Callers pass
+  `firm_id=request.firm_id, related_id=request.id`.
 
 ### Configuration
 - Everything lives in `app/core/config.py` (`settings`). `.env` is not committed;
@@ -199,13 +205,16 @@ api  ──►  services  ──►  repositories  ──►  models / db
     with `get_db` overridden to yield sessions on the test database (same
     commit-on-success / rollback-on-exception semantics).
   - `db_session`: `AsyncSession` on the test database for arranging/asserting rows.
+  - `clean_database` (autouse, function-scoped): truncates every ORM table
+    (`RESTART IDENTITY CASCADE`) after each test, even when the test fails, so every
+    test starts with an empty database.
 - All async fixtures and tests share one **session-scoped event loop**
   (`asyncio_mode = "auto"`, `asyncio_default_fixture_loop_scope = "session"`,
   `asyncio_default_test_loop_scope = "session"` in `pyproject.toml`). No extra event
   loops; no `asyncio.run` inside tests.
-- The database persists across tests within a session. Tests must create their own
-  unique rows (unique emails/names with `uuid.uuid4().hex`) and never rely on data left
-  by another test.
+- The database is wiped after every test within a session. Tests should still use
+  unique data (e.g. names with `uuid.uuid4().hex`) but can safely assert exact
+  totals/list contents because no rows leak from earlier tests.
 - Storage tests monkeypatch `settings.upload_dir` to `tmp_path` (see `upload_root`
   fixture in `tests/test_foundation.py`); never write into `backend/storage/` from tests.
 - Run from `backend/`: `uv run pytest -q`.
@@ -242,7 +251,8 @@ Notes for builders:
   `schedule_request_reminders` / `cancel_request_reminders` / `send_reminder_now` /
   `process_due_reminders` / `compute_reminder_schedule`, `serialize_request` /
   `serialize_item` / `compute_progress`, `set_auth_cookie` / `clear_auth_cookie`.
-- New tests go in new files under `tests/` using the existing fixtures; no shared test
-  DB tables need to be reset between tests because each test creates unique rows.
+- New tests go in new files under `tests/` using the existing fixtures; the autouse
+  `clean_database` fixture wipes all tables after each test, so each test starts from
+  an empty database and exact totals are safe to assert.
 - If you believe a foundation file has a bug or is missing something, do not edit it:
   work around it in your own files and flag it in your report for Phase 3.

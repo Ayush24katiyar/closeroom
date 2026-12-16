@@ -1,15 +1,17 @@
 """Foundation tests: health, security helpers, audit, reminder schedule, storage, tokens.
 
-Each test builds its own rows with unique ids/emails; nothing depends on data left
-behind by another test.
+The test database is wiped after every test (``clean_database`` in conftest.py), so each
+test starts empty and may assert exact totals.
 """
 
 import hashlib
 import io
 import uuid
 from datetime import date, datetime, timedelta, timezone
+from unittest.mock import patch
 
 import pytest
+from sqlalchemy import func, select
 from starlette.datastructures import Headers, UploadFile
 
 from app.core.config import settings
@@ -23,14 +25,17 @@ from app.core.security import (
     create_access_token,
     decode_access_token,
     hash_password,
+    normalize_email,
     verify_password,
 )
 from app.models.audit import AuditLog
 from app.models.client import Client
+from app.models.email import EmailOutbox
 from app.models.firm import Firm
 from app.models.request import DocumentRequest
 from app.repositories.audit_repo import AuditRepository
 from app.services.audit_service import record_audit
+from app.services.email_service import send_magic_link_email, send_reminder_email
 from app.services.reminder_service import compute_reminder_schedule
 from app.services.storage_service import (
     delete_stored_file,
@@ -51,6 +56,10 @@ async def test_health_returns_ok(api_client):
 
 
 # ------------------------------------------------------------------------- security
+
+
+def test_normalize_email_trims_and_lowercases():
+    assert normalize_email("  Foo@Bar.COM ") == "foo@bar.com"
 
 
 def test_password_hash_and_verify():
@@ -224,6 +233,16 @@ def test_resolve_stored_path_rejects_traversal(upload_root):
         resolve_stored_path("../outside.txt")
     with pytest.raises(ValueError):
         resolve_stored_path(str(upload_root.parent / "outside.txt"))
+    with pytest.raises(ValueError):
+        resolve_stored_path("")
+    with pytest.raises(ValueError):
+        resolve_stored_path("   ")
+
+
+@patch("app.services.storage_service.logger.warning")
+async def test_delete_stored_file_logs_warning_on_unsafe_path(mock_warning, upload_root):
+    await delete_stored_file("../outside.txt")
+    mock_warning.assert_called_once()
 
 
 # --------------------------------------------------------------------- upload tokens
@@ -274,3 +293,51 @@ async def test_upload_token_issue_resolve_and_error_mapping(db_session):
     await db_session.commit()
     with pytest.raises(GoneError):
         await resolve_active_token(db_session, issued.raw_token)
+
+
+# --------------------------------------------------------------------------- emails
+
+
+async def test_email_helpers_attach_firm_and_related_info(db_session):
+    firm = Firm(name=f"Mail Firm {uuid.uuid4().hex[:8]}")
+    db_session.add(firm)
+    await db_session.flush()
+    request_id = uuid.uuid4()
+    common = dict(
+        to_email="client@example.com",
+        firm_name=firm.name,
+        client_name="Client",
+        request_title="Bookkeeping 2026",
+        period_label=None,
+        due_date=None,
+        upload_url="http://localhost:3000/upload/token",
+        outstanding_count=2,
+        firm_id=firm.id,
+        related_id=request_id,
+    )
+    magic = await send_magic_link_email(
+        db_session, expires_at=datetime.now(timezone.utc) + timedelta(days=1), **common
+    )
+    reminder = await send_reminder_email(db_session, kind="manual", **common)
+    await db_session.flush()
+
+    for email in (magic, reminder):
+        assert isinstance(email, EmailOutbox)
+        assert email.firm_id == firm.id
+        assert email.related_type == "document_request"
+        assert email.related_id == request_id
+
+
+# ------------------------------------------------------------------------ isolation
+
+
+async def test_isolation_a_committed_row_is_present(db_session):
+    db_session.add(Firm(name="Isolation Probe Firm"))
+    await db_session.commit()
+    total = await db_session.scalar(select(func.count()).select_from(Firm))
+    assert total == 1
+
+
+async def test_isolation_b_committed_row_was_wiped(db_session):
+    total = await db_session.scalar(select(func.count()).select_from(Firm))
+    assert total == 0
