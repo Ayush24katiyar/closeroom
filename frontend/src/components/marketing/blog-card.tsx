@@ -9,21 +9,19 @@ export interface BlogCardProps {
 
 export function BlogCard({ post }: BlogCardProps) {
   return (
-    <article className="group relative flex h-full flex-col rounded-2xl border border-ink-100 bg-surface p-6 shadow-card transition-colors hover:border-brand-200">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-        <span className="rounded-full bg-brand-50 px-2.5 py-0.5 font-medium text-brand-700">
-          {post.category}
-        </span>
-        <span className="text-ink-400" aria-hidden="true">
+    <article className="group relative flex h-full flex-col rounded-lg border border-ink-200 bg-surface p-5 transition-colors duration-150 hover:border-ink-300 sm:p-6">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-ink-500">
+        <span className="text-ink-700">{post.category}</span>
+        <span aria-hidden="true" className="text-ink-300">
           ·
         </span>
-        <span className="text-ink-500">{post.readingTime}</span>
+        <span>{post.readingTime}</span>
       </div>
 
-      <h3 className="mt-4 text-lg leading-snug font-semibold tracking-tight text-ink-950">
+      <h3 className="mt-3 text-lg leading-snug font-semibold tracking-tight text-ink-950">
         <Link
           href={`/blog/${post.slug}`}
-          className="rounded-sm after:absolute after:inset-0 after:rounded-2xl hover:text-brand-800 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand-600"
+          className="after:absolute after:inset-0 after:rounded-lg hover:text-brand-800 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-brand-600"
         >
           {post.title}
         </Link>
@@ -33,11 +31,13 @@ export function BlogCard({ post }: BlogCardProps) {
         {post.excerpt}
       </p>
 
-      <div className="mt-5 flex items-center justify-between gap-3 border-t border-ink-100 pt-4 text-xs text-ink-500">
-        <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+      <div className="mt-5 flex items-center justify-between gap-3 border-t border-ink-100 pt-4 font-mono text-[11px] text-ink-500">
+        <time dateTime={post.publishedAt} className="tabular-nums">
+          {formatDate(post.publishedAt)}
+        </time>
         <span
           aria-hidden="true"
-          className="inline-flex items-center gap-1 font-medium text-brand-700"
+          className="inline-flex items-center gap-1 font-sans text-xs font-medium text-brand-700"
         >
           Read article
           <IconArrowRight className="h-3.5 w-3.5" />

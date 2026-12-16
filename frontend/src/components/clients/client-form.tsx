@@ -142,7 +142,7 @@ export function ClientForm({
         />
       </Field>
 
-      <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-ink-100 pt-4">
         {onCancel ? (
           <Button
             type="button"

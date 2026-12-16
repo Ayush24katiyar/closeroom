@@ -1,11 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { buttonStyles } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { LogoMark } from "@/components/ui/icons";
 
 export interface UploadStatePanelProps {
-  /** Decorative status icon rendered in a soft brand circle. */
+  /** Decorative status glyph rendered small and muted above the heading. */
   icon: ReactNode;
   heading: string;
   message: ReactNode;
@@ -15,7 +14,7 @@ export interface UploadStatePanelProps {
   homeLink?: boolean;
 }
 
-/** Centered card for loading-error, invalid-link and expired-link states. */
+/** Centered flat panel for invalid-link, expired-link and error states. */
 export function UploadStatePanel({
   icon,
   heading,
@@ -28,34 +27,41 @@ export function UploadStatePanel({
       id="main-content"
       className="flex flex-1 items-center justify-center px-4 py-12 sm:px-6 sm:py-16"
     >
-      <Card className="w-full max-w-md p-6 text-center sm:p-8">
+      <div className="w-full max-w-md rounded-lg border border-ink-200 bg-surface p-6 text-center sm:p-8">
         <div className="flex flex-col items-center gap-4">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-600 text-white">
-            <LogoMark className="h-6 w-6" />
+          <span className="inline-flex items-center gap-2 text-ink-950">
+            <LogoMark className="h-4 w-4" />
+            <span className="text-sm font-semibold tracking-tight">
+              CloseRoom
+            </span>
           </span>
           <span
-            className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-600 [&>svg]:h-6 [&>svg]:w-6"
+            className="text-ink-400 [&>svg]:h-5 [&>svg]:w-5"
             aria-hidden="true"
           >
             {icon}
           </span>
           <div className="space-y-2">
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-ink-950">
+            <h1 className="text-xl font-semibold tracking-tight text-ink-950 sm:text-2xl">
               {heading}
             </h1>
-            <p className="text-sm leading-relaxed text-ink-500">{message}</p>
+            <p className="text-sm leading-relaxed text-ink-600">{message}</p>
           </div>
-          {action ? <div className="mt-1">{action}</div> : null}
-          {homeLink ? (
-            <Link
-              href="/"
-              className={buttonStyles({ variant: "outline", size: "md" })}
-            >
-              Go to CloseRoom
-            </Link>
+          {action || homeLink ? (
+            <div className="mt-1 flex flex-col items-center gap-2">
+              {action}
+              {homeLink ? (
+                <Link
+                  href="/"
+                  className={buttonStyles({ variant: "outline", size: "md" })}
+                >
+                  Go to CloseRoom
+                </Link>
+              ) : null}
+            </div>
           ) : null}
         </div>
-      </Card>
+      </div>
     </main>
   );
 }

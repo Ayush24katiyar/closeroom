@@ -8,16 +8,28 @@ import type { PublicUploadPage } from "@/lib/api/types";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { IconAlert, IconClock, IconFile } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
+import { ProgressBar } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
+import { StatusLabel } from "@/components/ui/status";
 import { UploadItemCard } from "@/components/upload/upload-item-card";
 import { UploadStatePanel } from "@/components/upload/upload-state-panel";
 
 type PortalStatus = "loading" | "loaded" | "invalid" | "expired" | "error";
+
+/** Whole days past due, based on the current UTC calendar date. */
+function daysOverdue(dueDate: string | null): number {
+  if (!dueDate) return 0;
+  const today = new Date().toISOString().slice(0, 10);
+  if (dueDate >= today) return 0;
+  const dueMs = Date.parse(`${dueDate}T00:00:00Z`);
+  const todayMs = Date.parse(`${today}T00:00:00Z`);
+  if (Number.isNaN(dueMs)) return 0;
+  return Math.max(0, Math.round((todayMs - dueMs) / 86400000));
+}
 
 export function UploadPortal() {
   const params = useParams<{ token: string }>();
@@ -130,23 +142,22 @@ function UploadPortalContent({ token }: { token: string }) {
         id="main-content"
         className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6 sm:py-14"
       >
-        <Card className="p-6 sm:p-8" aria-busy="true">
-          <div className="flex flex-col items-center gap-4 py-10 text-center">
-            <Spinner
-              size="lg"
-              label="Loading your document checklist"
-              className="text-brand-600"
-            />
-            <div className="space-y-1.5">
-              <p className="text-sm font-medium text-ink-800">
-                Loading your document checklist…
-              </p>
-              <p className="text-xs text-ink-500">
-                This only takes a moment.
-              </p>
-            </div>
+        <div
+          aria-busy="true"
+          className="flex flex-col items-center gap-3 rounded-lg border border-ink-200 bg-surface px-6 py-14 text-center"
+        >
+          <Spinner
+            size="md"
+            label="Loading your document checklist"
+            className="text-brand-600"
+          />
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-ink-800">
+              Loading your document checklist…
+            </p>
+            <p className="text-xs text-ink-500">This only takes a moment.</p>
           </div>
-        </Card>
+        </div>
       </main>
     );
   }
@@ -198,115 +209,123 @@ function UploadPortalContent({ token }: { token: string }) {
     (item) => item.status === "pending" || item.status === "changes_requested",
   ).length;
   const progressPct = total === 0 ? 0 : Math.round((approved / total) * 100);
+  const overdue =
+    page.request_status === "sent" || page.request_status === "in_progress"
+      ? daysOverdue(page.due_date)
+      : 0;
 
   return (
     <main
       id="main-content"
-      className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12"
+      className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6"
     >
-      <div className="space-y-6">
-        <Card className="overflow-hidden">
-          <CardHeader className="gap-4 p-5 sm:p-7">
-            <div className="space-y-2">
-              <p className="text-xs font-semibold tracking-[0.18em] text-brand-700 uppercase">
-                {page.firm_name}
-              </p>
-              <h1 className="font-display text-2xl font-semibold tracking-tight text-ink-950 sm:text-3xl">
-                {page.request_title}
-              </h1>
-              {page.period_label || page.due_date ? (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-500">
-                  {page.period_label ? <span>{page.period_label}</span> : null}
-                  {page.period_label && page.due_date ? (
-                    <span aria-hidden="true" className="text-ink-300">
-                      •
-                    </span>
-                  ) : null}
-                  {page.due_date ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <IconClock className="h-4 w-4 text-ink-400" />
-                      Due {formatDate(page.due_date)}
-                    </span>
-                  ) : null}
-                </div>
+      <div className="space-y-8">
+        <header className="space-y-3">
+          <p className="font-mono text-xs text-ink-500">{page.firm_name}</p>
+          <div className="space-y-2">
+            <h1 className="text-2xl font-semibold tracking-tight text-ink-950 sm:text-3xl">
+              {page.request_title}
+            </h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-ink-600">
+              <span className="font-medium text-ink-800">
+                {page.client_name}
+              </span>
+              {page.period_label ? (
+                <>
+                  <span aria-hidden="true" className="text-ink-300">
+                    ·
+                  </span>
+                  <span>{page.period_label}</span>
+                </>
+              ) : null}
+              {page.due_date ? (
+                <>
+                  <span aria-hidden="true" className="text-ink-300">
+                    ·
+                  </span>
+                  <span className="tabular-nums">
+                    Due {formatDate(page.due_date)}
+                  </span>
+                </>
+              ) : null}
+              {overdue > 0 ? (
+                <StatusLabel tone="danger">Overdue by {overdue}d</StatusLabel>
               ) : null}
             </div>
-            <p className="text-sm leading-relaxed text-ink-700">
-              {`Hi ${page.client_name} — upload the documents below and your bookkeeper will review them. You'll be notified if anything else is needed.`}
-            </p>
-          </CardHeader>
+          </div>
+          <p className="text-sm leading-relaxed text-ink-700">
+            {`Hi ${page.client_name} — upload the documents below and your bookkeeper will review them. You'll be notified if anything else is needed.`}
+          </p>
+        </header>
 
-          <CardContent className="space-y-6">
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-sm font-medium text-ink-800">
-                  Your checklist progress
-                </p>
-                <p className="text-xs text-ink-500">
+        <section className="space-y-4 rounded-lg border border-ink-200 bg-surface p-4 sm:p-5">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p className="text-sm font-medium text-ink-900">
+                Your checklist progress
+              </p>
+              <p className="flex items-baseline gap-3 text-xs text-ink-500 tabular-nums">
+                <span>
                   {approved} of {total} approved
-                </p>
-              </div>
-              <div
-                className="h-2 w-full overflow-hidden rounded-full bg-ink-100"
-                role="progressbar"
-                aria-label="Documents approved"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={progressPct}
-              >
-                <div
-                  className="h-full rounded-full bg-brand-600 transition-[width] duration-300"
-                  style={{ width: `${progressPct}%` }}
-                />
-              </div>
-              <dl className="grid grid-cols-3 gap-2 text-center sm:gap-3">
-                <div className="rounded-xl border border-ink-100 bg-paper px-2 py-2.5 sm:px-3">
-                  <dt className="text-xs text-ink-500">Approved</dt>
-                  <dd className="mt-0.5 text-lg font-semibold text-ink-950">
-                    {approved}
-                    <span className="text-sm font-normal text-ink-400">
-                      {" "}
-                      / {total}
-                    </span>
-                  </dd>
-                </div>
-                <div className="rounded-xl border border-ink-100 bg-paper px-2 py-2.5 sm:px-3">
-                  <dt className="text-xs text-ink-500">Awaiting review</dt>
-                  <dd className="mt-0.5 text-lg font-semibold text-ink-950">
-                    {awaitingReview}
-                  </dd>
-                </div>
-                <div className="rounded-xl border border-ink-100 bg-paper px-2 py-2.5 sm:px-3">
-                  <dt className="text-xs text-ink-500">Remaining</dt>
-                  <dd className="mt-0.5 text-lg font-semibold text-ink-950">
-                    {remaining}
-                  </dd>
-                </div>
-              </dl>
-            </div>
-
-            <div className="border-t border-ink-100 pt-5">
-              <Field
-                label="Your name (optional)"
-                hint="We'll attach this to the files you upload so your bookkeeper knows who sent them."
-                className="sm:max-w-sm"
-              >
-                <Input
-                  name="uploaderName"
-                  value={uploaderName}
-                  onChange={(event) => setUploaderName(event.target.value)}
-                  placeholder="e.g. Jane Doe"
-                  autoComplete="name"
-                  maxLength={200}
-                />
-              </Field>
-              <p className="mt-4 text-xs leading-relaxed text-ink-500">
-                This link expires on {formatDateTime(page.expires_at)}. Anyone
-                with this link can view and upload documents for this request.
+                </span>
+                <span className="font-mono text-sm font-medium text-ink-950">
+                  {progressPct}%
+                </span>
               </p>
             </div>
-          </CardContent>
-        </Card>
+            <ProgressBar value={progressPct} label="Documents approved" />
+          </div>
+
+          <dl className="grid grid-cols-3 divide-x divide-ink-100 border-t border-ink-100 pt-4">
+            <div className="px-3 first:pl-0">
+              <dt className="text-xs text-ink-500">Approved</dt>
+              <dd className="mt-0.5 font-mono text-base font-medium text-ink-950 tabular-nums">
+                {approved}
+                <span className="text-xs font-normal text-ink-400">
+                  {" "}
+                  / {total}
+                </span>
+              </dd>
+            </div>
+            <div className="px-3">
+              <dt className="text-xs text-ink-500">Awaiting review</dt>
+              <dd className="mt-0.5 font-mono text-base font-medium text-ink-950 tabular-nums">
+                {awaitingReview}
+              </dd>
+            </div>
+            <div className="px-3">
+              <dt className="text-xs text-ink-500">Remaining</dt>
+              <dd className="mt-0.5 font-mono text-base font-medium text-ink-950 tabular-nums">
+                {remaining}
+              </dd>
+            </div>
+          </dl>
+
+          <div className="space-y-3 border-t border-ink-100 pt-4">
+            <Field
+              label="Your name (optional)"
+              hint="We'll attach this to the files you upload so your bookkeeper knows who sent them."
+              className="sm:max-w-sm"
+            >
+              <Input
+                name="uploaderName"
+                value={uploaderName}
+                onChange={(event) => setUploaderName(event.target.value)}
+                placeholder="e.g. Jane Doe"
+                autoComplete="name"
+                maxLength={200}
+              />
+            </Field>
+            <p className="text-xs leading-relaxed text-ink-500">
+              This link expires on{" "}
+              <span className="font-mono tabular-nums">
+                {formatDateTime(page.expires_at)}
+              </span>
+              . Anyone with this link can view and upload documents for this
+              request.
+            </p>
+          </div>
+        </section>
 
         {!page.can_upload ? (
           page.request_status === "complete" ? (
@@ -346,13 +365,14 @@ function UploadPortalContent({ token }: { token: string }) {
             icon={<IconFile />}
             title="No documents requested"
             description="Your bookkeeper hasn't added any documents to this checklist yet."
-            className="rounded-2xl border border-dashed border-ink-200 bg-surface"
+            className="rounded-lg border border-dashed border-ink-200 bg-surface"
           />
         ) : (
-          <div className="space-y-4">
-            {page.items.map((item) => (
+          <div className="divide-y divide-ink-100 rounded-lg border border-ink-200 bg-surface">
+            {page.items.map((item, index) => (
               <UploadItemCard
                 key={item.id}
+                index={index}
                 item={item}
                 canUpload={page.can_upload}
                 token={token}

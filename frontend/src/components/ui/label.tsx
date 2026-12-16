@@ -16,7 +16,7 @@ export const Label = forwardRef<HTMLLabelElement, LabelProps>(function Label(
     <label
       ref={ref}
       className={cn(
-        "inline-flex items-center gap-1 text-sm font-medium text-ink-800",
+        "inline-flex items-center gap-1 text-[13px] font-medium text-ink-700",
         className,
       )}
       {...props}

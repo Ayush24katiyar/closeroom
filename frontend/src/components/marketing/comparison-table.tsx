@@ -79,7 +79,7 @@ const rows: ComparisonRow[] = [
  */
 export function ComparisonTable() {
   return (
-    <TableContainer className="rounded-2xl border border-ink-100 bg-surface shadow-card">
+    <TableContainer>
       <Table className="min-w-[860px]">
         <caption className="sr-only">
           Comparison of CloseRoom, Content Snare, TaxDome and Financial Cents

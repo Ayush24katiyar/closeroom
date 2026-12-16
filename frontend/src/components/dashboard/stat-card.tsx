@@ -1,63 +1,42 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-export interface StatCardProps {
+export interface SummaryCellProps {
   label: string;
   value: number;
   hint: string;
-  icon: ReactNode;
   tone?: "default" | "danger";
   className?: string;
 }
 
-export function StatCard({
+/** One cell of the dashboard summary strip; hairlines come from the parent grid. */
+export function SummaryCell({
   label,
   value,
   hint,
-  icon,
   tone = "default",
   className,
-}: StatCardProps) {
+}: SummaryCellProps) {
   const danger = tone === "danger";
 
   return (
-    <Card
+    <div
       className={cn(
-        "flex flex-col gap-3 p-4 sm:p-5",
-        danger && "border-danger/20 bg-danger-soft",
+        "border-t border-l border-ink-100 bg-surface p-4 sm:p-5",
         className,
       )}
     >
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-xs leading-snug font-semibold tracking-wide text-ink-500 uppercase">
-          {label}
-        </p>
-        <span
-          className={cn(
-            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg [&>svg]:h-4 [&>svg]:w-4",
-            danger
-              ? "bg-surface text-danger"
-              : "bg-brand-50 text-brand-700",
-          )}
-          aria-hidden="true"
-        >
-          {icon}
-        </span>
-      </div>
-      <div className="space-y-1">
-        <p
-          className={cn(
-            "text-3xl leading-none font-semibold tracking-tight tabular-nums",
-            danger ? "text-danger" : "text-ink-950",
-          )}
-        >
-          {value}
-        </p>
-        <p className="text-xs leading-relaxed text-ink-500">{hint}</p>
-      </div>
-    </Card>
+      <p className="text-xs leading-snug text-ink-500">{label}</p>
+      <p
+        className={cn(
+          "mt-1.5 text-2xl leading-none font-semibold tracking-tight tabular-nums sm:text-[1.75rem]",
+          danger ? "text-danger" : "text-ink-950",
+        )}
+      >
+        {value}
+      </p>
+      <p className="mt-2 text-xs leading-snug text-ink-500">{hint}</p>
+    </div>
   );
 }

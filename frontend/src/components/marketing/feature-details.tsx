@@ -122,15 +122,15 @@ export function FeatureDetails() {
           key={detail.id}
           id={detail.id}
           aria-labelledby={`${detail.id}-heading`}
-          className="grid gap-5 border-t border-ink-100 py-12 sm:py-14 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16"
+          className="grid gap-5 border-t border-ink-200 py-12 sm:py-14 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16"
         >
           <div>
-            <p className="text-xs font-semibold tracking-[0.18em] text-brand-700 uppercase">
+            <p className="font-mono text-xs text-ink-500 tabular-nums">
               {detail.eyebrow}
             </p>
             <h2
               id={`${detail.id}-heading`}
-              className="mt-3 text-2xl font-semibold tracking-tight text-ink-950 sm:text-3xl"
+              className="mt-3 text-2xl font-semibold tracking-[-0.02em] text-ink-950 sm:text-3xl"
             >
               {detail.title}
             </h2>
@@ -142,11 +142,11 @@ export function FeatureDetails() {
                 <p key={paragraph}>{paragraph}</p>
               ))}
             </div>
-            <ul className="mt-6 space-y-3">
+            <ul className="mt-6 divide-y divide-ink-100 border-y border-ink-100">
               {detail.points.map((point) => (
                 <li
                   key={point}
-                  className="flex items-start gap-3 text-sm leading-relaxed text-ink-700"
+                  className="flex items-start gap-3 py-2.5 text-sm leading-relaxed text-ink-700"
                 >
                   <IconCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
                   <span>{point}</span>

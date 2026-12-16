@@ -175,7 +175,7 @@ export function TemplateForm({
         </Alert>
       ) : null}
 
-      <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Template name" required error={nameError}>
           <Input
             name="name"
@@ -210,10 +210,123 @@ export function TemplateForm({
             <h3 className="text-base font-semibold tracking-tight text-ink-950">
               Checklist items
             </h3>
-            <p className="text-sm leading-relaxed text-ink-500">
+            <p className="text-sm leading-relaxed text-ink-600">
               The client sees these items in order. Each item needs a label.
             </p>
           </div>
+          <span className="font-mono text-xs tabular-nums text-ink-500">
+            {rows.length} {rows.length === 1 ? "item" : "items"}
+          </span>
+        </div>
+
+        <div className="space-y-3">
+          {rows.map((row, index) => (
+            <div
+              key={row.key}
+              className="rounded-lg border border-ink-200 bg-surface p-4"
+            >
+              <div className="flex items-start gap-3">
+                <span className="mt-1 w-6 shrink-0 font-mono text-xs tabular-nums text-ink-500">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <div className="min-w-0 flex-1 space-y-3">
+                  <div className="flex items-center justify-end gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2"
+                      onClick={() => moveRow(index, -1)}
+                      disabled={index === 0 || submitting}
+                      aria-label={`Move item ${index + 1} up`}
+                      title="Move up"
+                    >
+                      <span aria-hidden="true">↑</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2"
+                      onClick={() => moveRow(index, 1)}
+                      disabled={index === rows.length - 1 || submitting}
+                      aria-label={`Move item ${index + 1} down`}
+                      title="Move down"
+                    >
+                      <span aria-hidden="true">↓</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2 text-danger hover:bg-danger-soft hover:text-danger"
+                      onClick={() => removeRow(row.key)}
+                      disabled={rows.length <= 1 || submitting}
+                      aria-label={`Remove item ${index + 1}`}
+                      title={
+                        rows.length <= 1
+                          ? "A template needs at least one item"
+                          : "Remove item"
+                      }
+                    >
+                      <IconTrash className="h-4 w-4" />
+                    </Button>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field
+                      label="Label"
+                      required
+                      error={itemErrors[row.key] ?? null}
+                    >
+                      <Input
+                        value={row.label}
+                        onChange={(event) =>
+                          updateRow(row.key, { label: event.target.value })
+                        }
+                        placeholder="e.g. Bank statements"
+                        autoComplete="off"
+                        disabled={submitting}
+                      />
+                    </Field>
+                    <Field label="Description">
+                      <Input
+                        value={row.description}
+                        onChange={(event) =>
+                          updateRow(row.key, {
+                            description: event.target.value,
+                          })
+                        }
+                        placeholder="Optional instructions for the client"
+                        autoComplete="off"
+                        disabled={submitting}
+                      />
+                    </Field>
+                  </div>
+
+                  <label
+                    htmlFor={`${idPrefix}-${row.key}-required`}
+                    className="inline-flex w-fit items-center gap-2 text-sm font-medium text-ink-800"
+                  >
+                    <input
+                      id={`${idPrefix}-${row.key}-required`}
+                      type="checkbox"
+                      checked={row.required}
+                      onChange={(event) =>
+                        updateRow(row.key, { required: event.target.checked })
+                      }
+                      disabled={submitting}
+                      className="h-4 w-4 rounded border-ink-300 accent-brand-600"
+                    />
+                    Required document
+                  </label>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div>
           <Button
             type="button"
             variant="outline"
@@ -224,108 +337,6 @@ export function TemplateForm({
             <IconPlus className="h-4 w-4" />
             Add item
           </Button>
-        </div>
-
-        <div className="space-y-3">
-          {rows.map((row, index) => (
-            <div
-              key={row.key}
-              className="rounded-xl border border-ink-100 bg-ink-50/50 p-4"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold tracking-wide text-ink-500 uppercase">
-                  Item {index + 1}
-                </span>
-                <div className="flex items-center gap-1">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 px-2"
-                    onClick={() => moveRow(index, -1)}
-                    disabled={index === 0 || submitting}
-                    aria-label={`Move item ${index + 1} up`}
-                    title="Move up"
-                  >
-                    <span aria-hidden="true">↑</span>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 px-2"
-                    onClick={() => moveRow(index, 1)}
-                    disabled={index === rows.length - 1 || submitting}
-                    aria-label={`Move item ${index + 1} down`}
-                    title="Move down"
-                  >
-                    <span aria-hidden="true">↓</span>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 px-2 text-danger hover:bg-danger-soft hover:text-danger"
-                    onClick={() => removeRow(row.key)}
-                    disabled={rows.length <= 1 || submitting}
-                    aria-label={`Remove item ${index + 1}`}
-                    title={
-                      rows.length <= 1
-                        ? "A template needs at least one item"
-                        : "Remove item"
-                    }
-                  >
-                    <IconTrash className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-
-              <div className="mt-3 grid gap-3">
-                <Field
-                  label="Label"
-                  required
-                  error={itemErrors[row.key] ?? null}
-                >
-                  <Input
-                    value={row.label}
-                    onChange={(event) =>
-                      updateRow(row.key, { label: event.target.value })
-                    }
-                    placeholder="e.g. Bank statements"
-                    autoComplete="off"
-                    disabled={submitting}
-                  />
-                </Field>
-                <Field label="Description">
-                  <Input
-                    value={row.description}
-                    onChange={(event) =>
-                      updateRow(row.key, { description: event.target.value })
-                    }
-                    placeholder="Optional instructions for the client"
-                    autoComplete="off"
-                    disabled={submitting}
-                  />
-                </Field>
-                <label
-                  htmlFor={`${idPrefix}-${row.key}-required`}
-                  className="inline-flex w-fit items-center gap-2 text-sm font-medium text-ink-800"
-                >
-                  <input
-                    id={`${idPrefix}-${row.key}-required`}
-                    type="checkbox"
-                    checked={row.required}
-                    onChange={(event) =>
-                      updateRow(row.key, { required: event.target.checked })
-                    }
-                    disabled={submitting}
-                    className="h-4 w-4 rounded border-ink-300 accent-brand-600"
-                  />
-                  Required document
-                </label>
-              </div>
-            </div>
-          ))}
         </div>
       </div>
 

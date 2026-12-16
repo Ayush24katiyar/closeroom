@@ -4,20 +4,12 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import {
-  IconAlert,
-  IconClients,
-  IconFile,
-  IconRequests,
-  IconSearch,
-} from "@/components/ui/icons";
+import { PageHeader } from "@/components/ui/page-header";
 import { ApiError, errorMessage } from "@/lib/api/http";
 import { getDashboardSummary } from "@/lib/api/dashboard";
 import type { DashboardSummary } from "@/lib/api/types";
-import { cn } from "@/lib/utils";
 import { BlockerList } from "@/components/dashboard/blocker-list";
-import { StatCard } from "@/components/dashboard/stat-card";
+import { SummaryCell } from "@/components/dashboard/stat-card";
 
 function DashboardSkeleton() {
   return (
@@ -26,30 +18,33 @@ function DashboardSkeleton() {
         Loading dashboard
       </p>
       <div
-        className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5"
+        className="overflow-hidden rounded-lg border border-ink-200 bg-surface"
         aria-hidden="true"
       >
-        {Array.from({ length: 5 }).map((_, index) => (
-          <Card
-            key={index}
-            className={cn(
-              "flex h-32 animate-pulse flex-col justify-between p-4 sm:p-5",
-              index === 4 && "col-span-2 md:col-span-1",
-            )}
-          >
-            <div className="h-3 w-20 rounded bg-ink-100" />
-            <div className="space-y-2">
-              <div className="h-8 w-12 rounded bg-ink-100" />
-              <div className="h-3 w-32 rounded bg-ink-100" />
+        <div className="-mt-px -ml-px grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <div
+              key={index}
+              className={[
+                "animate-pulse border-t border-l border-ink-100 bg-surface p-4 sm:p-5",
+                index === 3 && "sm:col-span-2 xl:col-span-1",
+                index === 4 && "col-span-2 sm:col-span-1",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            >
+              <div className="h-3 w-20 rounded bg-ink-100" />
+              <div className="mt-2 h-7 w-12 rounded bg-ink-100" />
+              <div className="mt-2 h-3 w-32 rounded bg-ink-100" />
             </div>
-          </Card>
-        ))}
+          ))}
+        </div>
       </div>
-      <div className="space-y-3" aria-hidden="true">
+      <div className="space-y-4" aria-hidden="true">
         <div className="h-6 w-48 animate-pulse rounded bg-ink-100" />
-        <div className="animate-pulse space-y-3 rounded-2xl border border-ink-100 bg-surface p-4 shadow-card">
+        <div className="animate-pulse divide-y divide-ink-100 rounded-lg border border-ink-200 bg-surface">
           {Array.from({ length: 3 }).map((_, index) => (
-            <div key={index} className="flex items-center gap-4">
+            <div key={index} className="flex items-center gap-4 px-4 py-3.5">
               <div className="h-4 w-28 rounded bg-ink-100" />
               <div className="h-4 flex-1 rounded bg-ink-100" />
               <div className="hidden h-4 w-24 rounded bg-ink-100 sm:block" />
@@ -102,24 +97,20 @@ export function DashboardView() {
 
   return (
     <div className="space-y-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-ink-950 sm:text-3xl">
-            Dashboard
-          </h1>
-          <p className="text-sm text-ink-500">
-            Who is blocking close right now.
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={refresh}
-          loading={loading}
-        >
-          Refresh
-        </Button>
-      </header>
+      <PageHeader
+        title="Dashboard"
+        description="Who is blocking close right now."
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={refresh}
+            loading={loading}
+          >
+            Refresh
+          </Button>
+        }
+      />
 
       {error ? (
         <Alert tone="danger" title="Couldn't load the dashboard">
@@ -142,43 +133,41 @@ export function DashboardView() {
       {summary && totals && !showSkeleton ? (
         <div className="space-y-8" aria-busy={loading || undefined}>
           <section aria-label="Firm totals">
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
-              <StatCard
-                label="Active clients"
-                value={totals.active_clients}
-                hint="Clients marked active in your firm."
-                icon={<IconClients />}
-              />
-              <StatCard
-                label="Open requests"
-                value={totals.open_requests}
-                hint="Sent or in progress with clients."
-                icon={<IconRequests />}
-              />
-              <StatCard
-                label="Overdue requests"
-                value={totals.overdue_requests}
-                hint={
-                  totals.overdue_requests > 0
-                    ? "Open requests past their due date."
-                    : "No open requests are past due."
-                }
-                icon={<IconAlert />}
-                tone={totals.overdue_requests > 0 ? "danger" : "default"}
-              />
-              <StatCard
-                label="Waiting on clients"
-                value={totals.pending_items}
-                hint="Documents pending or needing changes."
-                icon={<IconFile />}
-              />
-              <StatCard
-                label="Awaiting your review"
-                value={totals.awaiting_review_items}
-                hint="Uploads ready for your review."
-                icon={<IconSearch />}
-                className="col-span-2 md:col-span-1"
-              />
+            <div className="overflow-hidden rounded-lg border border-ink-200 bg-surface">
+              <div className="-mt-px -ml-px grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5">
+                <SummaryCell
+                  label="Active clients"
+                  value={totals.active_clients}
+                  hint="Clients marked active in your firm."
+                />
+                <SummaryCell
+                  label="Open requests"
+                  value={totals.open_requests}
+                  hint="Sent or in progress with clients."
+                />
+                <SummaryCell
+                  label="Overdue requests"
+                  value={totals.overdue_requests}
+                  hint={
+                    totals.overdue_requests > 0
+                      ? "Open requests past their due date."
+                      : "No open requests are past due."
+                  }
+                  tone={totals.overdue_requests > 0 ? "danger" : "default"}
+                />
+                <SummaryCell
+                  label="Waiting on clients"
+                  value={totals.pending_items}
+                  hint="Documents pending or needing changes."
+                  className="sm:col-span-2 xl:col-span-1"
+                />
+                <SummaryCell
+                  label="Awaiting your review"
+                  value={totals.awaiting_review_items}
+                  hint="Uploads ready for your review."
+                  className="col-span-2 sm:col-span-1"
+                />
+              </div>
             </div>
           </section>
 

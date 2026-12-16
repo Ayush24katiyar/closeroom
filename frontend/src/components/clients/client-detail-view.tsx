@@ -6,17 +6,13 @@ import { useParams, useRouter } from "next/navigation";
 import { ClientForm } from "@/components/clients/client-form";
 import type { ClientFormValues } from "@/components/clients/client-form";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Button, buttonStyles } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { BackLink } from "@/components/ui/back-link";
+import { Button } from "@/components/ui/button";
+import { DescriptionList } from "@/components/ui/description-list";
 import { IconTrash } from "@/components/ui/icons";
-import { Spinner } from "@/components/ui/spinner";
+import { LoadingPanel } from "@/components/ui/loading-panel";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusLabel } from "@/components/ui/status";
 import { deleteClient, getClient, updateClient } from "@/lib/api/clients";
 import { ApiError, errorMessage } from "@/lib/api/http";
 import type { Client } from "@/lib/api/types";
@@ -39,6 +35,7 @@ function ClientDetail({ clientId }: { clientId: string }) {
     null,
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -75,6 +72,7 @@ function ClientDetail({ clientId }: { clientId: string }) {
     try {
       const updated = await updateClient(client.id, values);
       setClient(updated);
+      setEditing(false);
       setNotice("Client saved.");
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
@@ -133,20 +131,9 @@ function ClientDetail({ clientId }: { clientId: string }) {
   if (!client) {
     return (
       <div className="space-y-6">
-        <Link
-          href="/clients"
-          className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:text-brand-800 hover:underline"
-        >
-          ← Back to clients
-        </Link>
+        <BackLink href="/clients">Back to clients</BackLink>
         {loading ? (
-          <div className="flex items-center justify-center rounded-2xl border border-ink-100 bg-surface px-6 py-16 shadow-card">
-            <Spinner
-              size="lg"
-              label="Loading client"
-              className="text-brand-600"
-            />
-          </div>
+          <LoadingPanel label="Loading client" />
         ) : (
           <Alert tone="danger" title="Could not load this client">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -170,80 +157,45 @@ function ClientDetail({ clientId }: { clientId: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-3">
-        <Link
-          href="/clients"
-          className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:text-brand-800 hover:underline"
-        >
-          ← Back to clients
-        </Link>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-semibold tracking-tight text-ink-950 sm:text-3xl">
-                {client.name}
-              </h1>
-              <Badge tone={isActive ? "success" : "neutral"}>
-                {isActive ? "Active" : "Archived"}
-              </Badge>
-            </div>
-            <p className="text-sm text-ink-500">
-              Created {formatDateTime(client.created_at)} · Updated{" "}
-              {formatDateTime(client.updated_at)}
-            </p>
-          </div>
-          <Link
-            href={`/requests?client_id=${encodeURIComponent(client.id)}`}
-            className={buttonStyles({ variant: "outline", size: "sm" })}
-          >
-            View requests for this client
-          </Link>
-        </div>
-      </div>
-
-      {actionError ? (
-        <Alert tone="danger" title="Action failed">
-          {actionError}
-        </Alert>
-      ) : null}
-      {notice ? <Alert tone="success">{notice}</Alert> : null}
-
-      <Card>
-        <CardHeader>
-          <CardTitle as="h2">Client details</CardTitle>
-          <CardDescription>
-            Update contact information and internal notes for this client.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ClientForm
-            key={client.id}
-            initialValues={{
-              name: client.name,
-              contact_name: client.contact_name,
-              contact_email: client.contact_email,
-              notes: client.notes,
-            }}
-            submitLabel="Save changes"
-            onSubmit={handleSave}
-          />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle as="h2">Archive or delete</CardTitle>
-          <CardDescription>
-            Archiving hides the client from active work while keeping their
-            history. Clients with document requests cannot be deleted — archive
-            them instead.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3">
+      <PageHeader
+        title={client.name}
+        backHref="/clients"
+        backLabel="Back to clients"
+        description={
+          <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+            <StatusLabel tone={isActive ? "success" : "neutral"}>
+              {isActive ? "Active" : "Archived"}
+            </StatusLabel>
+            <span className="font-mono text-xs text-ink-500 tabular-nums">
+              Created {formatDateTime(client.created_at)}
+            </span>
+            <span className="font-mono text-xs text-ink-500 tabular-nums">
+              Updated {formatDateTime(client.updated_at)}
+            </span>
+            <Link
+              href={`/requests?client_id=${encodeURIComponent(client.id)}`}
+              className="text-[13px] font-medium text-brand-700 transition-colors duration-150 hover:text-brand-800 hover:underline"
+            >
+              View requests for this client
+            </Link>
+          </span>
+        }
+        actions={
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
               type="button"
               variant="outline"
+              size="sm"
+              onClick={() => setEditing((open) => !open)}
+              disabled={busyAction !== null}
+              aria-expanded={editing}
+            >
+              {editing ? "Close form" : "Edit"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
               onClick={handleToggleStatus}
               loading={busyAction === "status"}
               disabled={busyAction !== null}
@@ -253,6 +205,7 @@ function ClientDetail({ clientId }: { clientId: string }) {
             <Button
               type="button"
               variant="ghost"
+              size="sm"
               className="text-danger hover:bg-danger-soft hover:text-danger"
               onClick={() => setConfirmDelete(true)}
               disabled={busyAction !== null || confirmDelete}
@@ -261,38 +214,133 @@ function ClientDetail({ clientId }: { clientId: string }) {
               Delete client
             </Button>
           </div>
+        }
+      />
 
-          {confirmDelete ? (
-            <Alert tone="warning" title="Delete this client?">
-              <div className="space-y-3">
-                <p>
-                  This permanently deletes the client record. It cannot be
-                  undone.
+      {actionError ? (
+        <Alert tone="danger" title="Action failed">
+          {actionError}
+        </Alert>
+      ) : null}
+      {notice ? <Alert tone="success">{notice}</Alert> : null}
+
+      {confirmDelete ? (
+        <Alert tone="warning" title="Delete this client?">
+          <div className="space-y-3">
+            <p>
+              Archiving hides the client from active work while keeping their
+              history. Clients with document requests cannot be deleted —
+              archive them instead.
+            </p>
+            <p>
+              This permanently deletes the client record. It cannot be undone.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Button
+                type="button"
+                variant="danger"
+                onClick={handleDelete}
+                loading={busyAction === "delete"}
+                disabled={busyAction !== null}
+              >
+                Yes, delete client
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setConfirmDelete(false)}
+                disabled={busyAction === "delete"}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </Alert>
+      ) : null}
+
+      {editing ? (
+        <section className="rounded-lg border border-ink-200 bg-surface">
+          <div className="border-b border-ink-100 px-4 py-3 sm:px-5">
+            <h2 className="text-base font-semibold tracking-tight text-ink-950">
+              Client details
+            </h2>
+            <p className="mt-0.5 text-[13px] text-ink-600">
+              Update contact information and internal notes for this client.
+            </p>
+          </div>
+          <div className="p-4 sm:p-5">
+            <ClientForm
+              key={client.id}
+              initialValues={{
+                name: client.name,
+                contact_name: client.contact_name,
+                contact_email: client.contact_email,
+                notes: client.notes,
+              }}
+              submitLabel="Save changes"
+              onSubmit={handleSave}
+              onCancel={() => setEditing(false)}
+            />
+          </div>
+        </section>
+      ) : (
+        <section className="rounded-lg border border-ink-200 bg-surface">
+          <div className="border-b border-ink-100 px-4 py-3 sm:px-5">
+            <h2 className="text-base font-semibold tracking-tight text-ink-950">
+              Client details
+            </h2>
+            <p className="mt-0.5 text-[13px] text-ink-600">
+              Contact information and internal notes for this client.
+            </p>
+          </div>
+          <div className="space-y-5 p-4 sm:p-5">
+            <DescriptionList
+              columns={3}
+              items={[
+                {
+                  label: "Contact name",
+                  value: client.contact_name ?? "—",
+                },
+                {
+                  label: "Contact email",
+                  value: client.contact_email ?? "—",
+                  mono: true,
+                },
+                {
+                  label: "Status",
+                  value: (
+                    <StatusLabel tone={isActive ? "success" : "neutral"}>
+                      {isActive ? "Active" : "Archived"}
+                    </StatusLabel>
+                  ),
+                },
+                {
+                  label: "Created",
+                  value: formatDateTime(client.created_at),
+                  mono: true,
+                },
+                {
+                  label: "Updated",
+                  value: formatDateTime(client.updated_at),
+                  mono: true,
+                },
+              ]}
+            />
+            <div className="border-t border-ink-100 pt-4">
+              <h3 className="font-mono text-[11px] tracking-wide text-ink-500 uppercase">
+                Notes
+              </h3>
+              {client.notes ? (
+                <p className="mt-2 text-sm leading-relaxed whitespace-pre-wrap text-ink-900">
+                  {client.notes}
                 </p>
-                <div className="flex flex-wrap gap-3">
-                  <Button
-                    type="button"
-                    variant="danger"
-                    onClick={handleDelete}
-                    loading={busyAction === "delete"}
-                    disabled={busyAction !== null}
-                  >
-                    Yes, delete client
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setConfirmDelete(false)}
-                    disabled={busyAction === "delete"}
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </div>
-            </Alert>
-          ) : null}
-        </CardContent>
-      </Card>
+              ) : (
+                <p className="mt-2 text-sm text-ink-500">No notes</p>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

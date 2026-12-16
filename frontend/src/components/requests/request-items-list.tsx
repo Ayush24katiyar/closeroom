@@ -18,14 +18,14 @@ export function RequestItemsList({
 }: RequestItemsListProps) {
   if (items.length === 0) {
     return (
-      <p className="text-sm text-ink-500">
+      <div className="rounded-lg border border-ink-200 bg-surface px-4 py-8 text-center text-sm text-ink-600">
         This request has no checklist items.
-      </p>
+      </div>
     );
   }
 
   return (
-    <ol className="space-y-4">
+    <ol className="divide-y divide-ink-100 overflow-hidden rounded-lg border border-ink-200 bg-surface">
       {items.map((item, index) => (
         <li key={item.id}>
           <RequestItemCard

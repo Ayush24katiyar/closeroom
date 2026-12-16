@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { ComparisonTable } from "@/components/marketing/comparison-table";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { Faq, type FaqItem } from "@/components/marketing/faq";
+import { MarketingPageHeader } from "@/components/marketing/marketing-page-header";
 import { JsonLd } from "@/components/seo/json-ld";
-import { Badge } from "@/components/ui/badge";
 import { IconExternal } from "@/components/ui/icons";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { breadcrumbSchema, faqPageSchema } from "@/lib/seo/schema";
@@ -91,43 +91,31 @@ export default function AlternativesPage() {
   return (
     <>
       <main id="main-content" className="flex-1">
-        <section className="relative overflow-hidden">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-32 right-[-8rem] h-96 w-96 rounded-full bg-brand-100/60 blur-3xl"
-          />
-          <div className="relative mx-auto w-full max-w-6xl px-6 pt-14 pb-10 sm:pt-20 sm:pb-12">
-            <div className="max-w-3xl">
-              <Badge tone="brand" className="px-3 py-1 text-xs">
-                Alternatives
-              </Badge>
-              <h1 className="mt-6 text-3xl leading-[1.12] font-semibold tracking-tight text-ink-950 sm:text-4xl lg:text-[2.9rem]">
-                CloseRoom vs. Content Snare, TaxDome and Financial Cents
-              </h1>
-              <p className="mt-5 text-lg leading-relaxed text-ink-600">
-                If you run a one-to-five person bookkeeping or tax firm,
-                full practice-management platforms can feel like more software
-                than you need. Here’s a fair look at how CloseRoom compares
-                with three tools small firms often consider — and when a
-                different option may suit you better.
-              </p>
-              <p className="mt-4 text-sm leading-relaxed text-ink-500">
-                Competitor pricing and features change often. The figures below
-                come from publicly listed pricing and materials as of December
-                2026; always confirm current details with the vendor before
-                deciding.
-              </p>
-            </div>
-          </div>
-        </section>
+        <MarketingPageHeader
+          kicker="Alternatives"
+          title="CloseRoom vs. Content Snare, TaxDome and Financial Cents"
+        >
+          <p>
+            If you run a one-to-five person bookkeeping or tax firm, full
+            practice-management platforms can feel like more software than you
+            need. Here’s a fair look at how CloseRoom compares with three tools
+            small firms often consider — and when a different option may suit
+            you better.
+          </p>
+          <p className="text-sm text-ink-500 sm:text-sm">
+            Competitor pricing and features change often. The figures below come
+            from publicly listed pricing and materials as of December 2026;
+            always confirm current details with the vendor before deciding.
+          </p>
+        </MarketingPageHeader>
 
         <section
           aria-labelledby="comparison-heading"
-          className="mx-auto w-full max-w-6xl px-6 pb-6"
+          className="mx-auto w-full max-w-6xl px-6 pt-12 pb-6 sm:pt-14"
         >
           <h2
             id="comparison-heading"
-            className="text-2xl font-semibold tracking-tight text-ink-950 sm:text-3xl"
+            className="text-2xl font-semibold tracking-[-0.02em] text-ink-950 sm:text-3xl"
           >
             A fair comparison at a glance
           </h2>
@@ -181,16 +169,13 @@ export default function AlternativesPage() {
               key={competitor.id}
               id={competitor.id}
               aria-labelledby={`${competitor.id}-heading`}
-              className="border-t border-ink-100 py-10 first:border-t-0 first:pt-0 sm:py-12"
+              className="border-t border-ink-200 py-10 first:border-t-0 first:pt-0 sm:py-12"
             >
               <div className="grid gap-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16">
                 <div>
-                  <p className="text-xs font-semibold tracking-[0.18em] text-brand-700 uppercase">
-                    Compare
-                  </p>
                   <h2
                     id={`${competitor.id}-heading`}
-                    className="mt-3 text-2xl leading-snug font-semibold tracking-tight text-ink-950 sm:text-[1.7rem]"
+                    className="text-2xl leading-snug font-semibold tracking-[-0.02em] text-ink-950 sm:text-[1.7rem]"
                   >
                     {competitor.heading}
                   </h2>
@@ -205,7 +190,7 @@ export default function AlternativesPage() {
                     href={competitor.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-5 inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-brand-700 underline decoration-brand-300 underline-offset-4 transition-colors hover:text-brand-800 hover:decoration-brand-600"
+                    className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 transition-colors duration-150 hover:text-brand-800"
                   >
                     Visit the official {competitor.name} site
                     <IconExternal className="h-3.5 w-3.5" />

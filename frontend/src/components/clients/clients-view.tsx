@@ -6,21 +6,16 @@ import { useRouter } from "next/navigation";
 import { ClientForm } from "@/components/clients/client-form";
 import type { ClientFormValues } from "@/components/clients/client-form";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { IconClients, IconPlus } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
+import { LoadingPanel } from "@/components/ui/loading-panel";
+import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { StatusLabel } from "@/components/ui/status";
 import {
   Table,
   TableContainer,
@@ -107,61 +102,60 @@ export function ClientsView() {
   }
 
   const hasFilters = Boolean(search || statusFilter !== "all");
+  const showCount = !error && (clients.length > 0 || !loading);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-ink-950 sm:text-3xl">
-            Clients
-          </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-ink-500">
-            Keep contact details and notes for the businesses you serve. Archive
-            clients to hide them from active work without deleting their
-            history.
-          </p>
-        </div>
-        <Button
-          type="button"
-          onClick={() => setShowForm((open) => !open)}
-          aria-expanded={showForm}
-          aria-controls="create-client-form"
-        >
-          <IconPlus className="h-4 w-4" />
-          {showForm ? "Close form" : "Add client"}
-        </Button>
-      </div>
+      <PageHeader
+        title="Clients"
+        description="Keep contact details and notes for the businesses you serve. Archive clients to hide them from active work without deleting their history."
+        actions={
+          <Button
+            type="button"
+            onClick={() => setShowForm((open) => !open)}
+            aria-expanded={showForm}
+            aria-controls="create-client-form"
+          >
+            <IconPlus className="h-4 w-4" />
+            {showForm ? "Close form" : "Add client"}
+          </Button>
+        }
+      />
 
       {showForm ? (
-        <div id="create-client-form">
-          <Card>
-            <CardHeader>
-              <CardTitle as="h2">Add client</CardTitle>
-              <CardDescription>
-                New clients start as active and can be archived later.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ClientForm
-                key={formKey}
-                submitLabel="Create client"
-                onSubmit={handleCreate}
-                onCancel={() => setShowForm(false)}
-              />
-            </CardContent>
-          </Card>
+        <div
+          id="create-client-form"
+          className="rounded-lg border border-ink-200 bg-surface"
+        >
+          <div className="border-b border-ink-100 px-4 py-3 sm:px-5">
+            <h2 className="text-base font-semibold tracking-tight text-ink-950">
+              Add client
+            </h2>
+            <p className="mt-0.5 text-[13px] text-ink-600">
+              New clients start as active and can be archived later.
+            </p>
+          </div>
+          <div className="p-4 sm:p-5">
+            <ClientForm
+              key={formKey}
+              submitLabel="Create client"
+              onSubmit={handleCreate}
+              onCancel={() => setShowForm(false)}
+            />
+          </div>
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
+      <div className="flex flex-wrap items-end gap-3 border-b border-ink-200 pb-4">
         <form
           role="search"
+          className="w-full max-w-sm"
           onSubmit={(event) => {
             event.preventDefault();
             setSearch(searchInput.trim());
           }}
         >
-          <Field label="Search clients" hint="Matches name, contact name, or contact email.">
+          <Field label="Search clients">
             <Input
               type="search"
               value={searchInput}
@@ -171,7 +165,7 @@ export function ClientsView() {
             />
           </Field>
         </form>
-        <Field label="Status">
+        <Field label="Status" className="w-44">
           <Select
             value={statusFilter}
             onChange={(event) =>
@@ -183,6 +177,21 @@ export function ClientsView() {
             <option value="archived">Archived</option>
           </Select>
         </Field>
+        {showCount ? (
+          <div className="ml-auto flex items-center gap-3 pb-2 text-[13px] text-ink-500">
+            <span className="tabular-nums">
+              Showing {clients.length} of {total}{" "}
+              {total === 1 ? "client" : "clients"}
+            </span>
+            {loading ? (
+              <Spinner
+                size="sm"
+                label="Refreshing clients"
+                className="text-brand-600"
+              />
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       {error ? (
@@ -195,11 +204,9 @@ export function ClientsView() {
           </div>
         </Alert>
       ) : loading && clients.length === 0 ? (
-        <div className="flex items-center justify-center rounded-2xl border border-ink-100 bg-surface px-6 py-16 shadow-card">
-          <Spinner size="lg" label="Loading clients" className="text-brand-600" />
-        </div>
+        <LoadingPanel label="Loading clients" />
       ) : clients.length === 0 ? (
-        <Card>
+        <div className="rounded-lg border border-ink-200 bg-surface">
           <EmptyState
             icon={<IconClients />}
             title={hasFilters ? "No clients match your filters" : "No clients yet"}
@@ -229,65 +236,49 @@ export function ClientsView() {
               )
             }
           />
-        </Card>
-      ) : (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-ink-500">
-            <span>
-              Showing {clients.length} of {total}{" "}
-              {total === 1 ? "client" : "clients"}
-            </span>
-            {loading ? (
-              <Spinner
-                size="sm"
-                label="Refreshing clients"
-                className="text-brand-600"
-              />
-            ) : null}
-          </div>
-          <TableContainer
-            className="rounded-2xl border border-ink-100 bg-surface shadow-card"
-            aria-busy={loading || undefined}
-          >
-            <Table>
-              <THead>
-                <TR>
-                  <TH>Client</TH>
-                  <TH>Contact name</TH>
-                  <TH>Contact email</TH>
-                  <TH>Status</TH>
-                  <TH>Created</TH>
-                </TR>
-              </THead>
-              <TBody>
-                {clients.map((client) => (
-                  <TR key={client.id}>
-                    <TD>
-                      <Link
-                        href={`/clients/${client.id}`}
-                        className="font-medium text-brand-700 hover:text-brand-800 hover:underline"
-                      >
-                        {client.name}
-                      </Link>
-                    </TD>
-                    <TD>{client.contact_name ?? "—"}</TD>
-                    <TD>{client.contact_email ?? "—"}</TD>
-                    <TD>
-                      <Badge
-                        tone={client.status === "active" ? "success" : "neutral"}
-                      >
-                        {client.status === "active" ? "Active" : "Archived"}
-                      </Badge>
-                    </TD>
-                    <TD className="whitespace-nowrap">
-                      {formatDate(client.created_at)}
-                    </TD>
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
-          </TableContainer>
         </div>
+      ) : (
+        <TableContainer aria-busy={loading || undefined}>
+          <Table>
+            <THead>
+              <TR>
+                <TH>Client</TH>
+                <TH>Contact name</TH>
+                <TH>Contact email</TH>
+                <TH>Status</TH>
+                <TH>Created</TH>
+              </TR>
+            </THead>
+            <TBody>
+              {clients.map((client) => (
+                <TR key={client.id}>
+                  <TD>
+                    <Link
+                      href={`/clients/${client.id}`}
+                      className="font-medium text-ink-950 transition-colors duration-150 hover:text-brand-700 hover:underline"
+                    >
+                      {client.name}
+                    </Link>
+                  </TD>
+                  <TD>{client.contact_name ?? "—"}</TD>
+                  <TD className="font-mono text-[13px] text-ink-700">
+                    {client.contact_email ?? "—"}
+                  </TD>
+                  <TD>
+                    <StatusLabel
+                      tone={client.status === "active" ? "success" : "neutral"}
+                    >
+                      {client.status === "active" ? "Active" : "Archived"}
+                    </StatusLabel>
+                  </TD>
+                  <TD className="font-mono text-[13px] whitespace-nowrap text-ink-600 tabular-nums">
+                    {formatDate(client.created_at)}
+                  </TD>
+                </TR>
+              ))}
+            </TBody>
+          </Table>
+        </TableContainer>
       )}
     </div>
   );

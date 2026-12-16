@@ -9,7 +9,7 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 }
 
 const selectStyles =
-  "h-10 w-full appearance-none rounded-lg border border-ink-300 bg-surface py-2 pr-9 pl-3 text-sm text-ink-900 shadow-xs transition-colors duration-150 hover:border-ink-400 focus:border-brand-500 disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-500 disabled:opacity-80 aria-[invalid=true]:border-danger aria-[invalid=true]:hover:border-danger aria-[invalid=true]:focus:border-danger";
+  "h-9 w-full appearance-none rounded-md border border-ink-300 bg-surface py-1.5 pr-9 pl-3 text-sm text-ink-900 shadow-none transition-colors duration-150 hover:border-ink-400 focus:border-brand-500 disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-500 disabled:opacity-80 aria-[invalid=true]:border-danger aria-[invalid=true]:hover:border-danger aria-[invalid=true]:focus:border-danger";
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   function Select({ className, invalid = false, children, ...props }, ref) {

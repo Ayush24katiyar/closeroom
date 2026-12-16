@@ -1,12 +1,12 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
-import type { BadgeTone } from "@/components/ui/badge";
+import { StatusLabel } from "@/components/ui/status";
+import type { StatusTone } from "@/components/ui/status";
 import type { RequestStatus } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 
 interface StatusStyle {
-  tone: BadgeTone;
+  tone: StatusTone;
   label: string;
 }
 
@@ -28,12 +28,12 @@ export function RequestStatusBadge({
   className,
 }: RequestStatusBadgeProps) {
   const style = STATUS_STYLES[status as RequestStatus] ?? {
-    tone: "neutral" as BadgeTone,
+    tone: "neutral" as StatusTone,
     label: status,
   };
   return (
-    <Badge tone={style.tone} className={cn(className)}>
+    <StatusLabel tone={style.tone} className={cn(className)}>
       {style.label}
-    </Badge>
+    </StatusLabel>
   );
 }

@@ -23,7 +23,7 @@ const homeFaqs: FaqItem[] = [
   {
     question: "How much does CloseRoom cost?",
     answer:
-      "Start by creating a firm account. Pricing is flat per firm — $29/mo for Starter or $49/mo for Studio — with unlimited clients and unlimited document requests on both plans. There are no per-client fees, and founding pricing is available for early firms.",
+      "Start by creating a firm account. Pricing is flat per firm — $29/mo for Starter or $49/mo for Studio — with unlimited clients and unlimited document requests on both plans. There are no per-client fees.",
   },
   {
     question: "Do my clients need an account to upload documents?",
@@ -77,15 +77,18 @@ const outcomes = [
 
 function SmallFirmsBand() {
   return (
-    <section aria-labelledby="small-firms-heading" className="bg-ink-950 text-paper">
+    <section
+      aria-labelledby="small-firms-heading"
+      className="bg-ink-950 text-paper"
+    >
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-16 sm:py-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
         <div>
-          <p className="text-xs font-semibold tracking-[0.18em] text-brand-300 uppercase">
+          <p className="font-mono text-[11px] tracking-wide text-ink-400 uppercase">
             Built for small firms
           </p>
           <h2
             id="small-firms-heading"
-            className="mt-3 text-3xl font-semibold tracking-tight text-paper sm:text-4xl"
+            className="mt-3 text-3xl font-semibold tracking-[-0.02em] text-paper sm:text-4xl"
           >
             Built for teams of one to five, not a whole back office.
           </h2>
@@ -97,15 +100,10 @@ function SmallFirmsBand() {
           </p>
         </div>
 
-        <ul className="space-y-6">
+        <ul className="divide-y divide-ink-800 border-y border-ink-800">
           {outcomes.map((outcome) => (
-            <li
-              key={outcome.title}
-              className="flex items-start gap-4 border-b border-ink-800 pb-6 last:border-b-0 last:pb-0"
-            >
-              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white">
-                <IconCheck className="h-4 w-4" />
-              </span>
+            <li key={outcome.title} className="flex items-start gap-4 py-5">
+              <IconCheck className="mt-1 h-4 w-4 shrink-0 text-brand-400" />
               <div>
                 <h3 className="text-base font-semibold tracking-tight text-paper">
                   {outcome.title}
@@ -126,22 +124,22 @@ function PricingTeaser() {
   return (
     <section
       aria-labelledby="pricing-teaser-heading"
-      className="border-y border-ink-100 bg-surface"
+      className="border-y border-ink-200 bg-surface"
     >
       <div className="mx-auto w-full max-w-6xl px-6 py-16 sm:py-20">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-semibold tracking-[0.18em] text-brand-700 uppercase">
+        <div className="max-w-2xl">
+          <p className="font-mono text-[11px] tracking-wide text-ink-500 uppercase">
             Pricing
           </p>
           <h2
             id="pricing-teaser-heading"
-            className="mt-3 text-3xl font-semibold tracking-tight text-ink-950 sm:text-4xl"
+            className="mt-3 text-3xl font-semibold tracking-[-0.02em] text-ink-950 sm:text-4xl"
           >
             Flat pricing that fits a small firm.
           </h2>
           <p className="mt-4 text-base leading-relaxed text-ink-600">
             Unlimited clients and unlimited requests on every plan. No per-client
-            fees, and founding pricing for early firms.
+            fees.
           </p>
         </div>
 
@@ -149,10 +147,10 @@ function PricingTeaser() {
           <PricingCards />
         </div>
 
-        <p className="mt-4 text-center">
+        <p className="mt-6">
           <Link
             href="/pricing"
-            className="inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-brand-700 underline decoration-brand-300 underline-offset-4 transition-colors hover:text-brand-800 hover:decoration-brand-600"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 transition-colors duration-150 hover:text-brand-800"
           >
             See full pricing details
             <IconArrowRight className="h-4 w-4" />

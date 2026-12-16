@@ -1,21 +1,26 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { IconPlus, IconTemplates, IconTrash } from "@/components/ui/icons";
+import { Label } from "@/components/ui/label";
+import { LoadingPanel } from "@/components/ui/loading-panel";
+import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
+import { StatusLabel } from "@/components/ui/status";
+import {
+  Table,
+  TableContainer,
+  TBody,
+  TD,
+  TH,
+  THead,
+  TR,
+} from "@/components/ui/table";
 import { ApiError, errorMessage } from "@/lib/api/http";
 import {
   archiveTemplate,
@@ -24,6 +29,7 @@ import {
   restoreTemplate,
 } from "@/lib/api/templates";
 import type { Template } from "@/lib/api/types";
+import { formatDate } from "@/lib/utils";
 
 export function TemplatesView() {
   const router = useRouter();
@@ -114,39 +120,34 @@ export function TemplatesView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-ink-950 sm:text-3xl">
-            Checklist templates
-          </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-ink-500">
-            Reusable checklists for the documents you collect. Start a document
-            request from a template to copy its items.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-4">
-          <label
-            htmlFor="show-archived-templates"
-            className="inline-flex items-center gap-2 text-sm font-medium text-ink-700"
-          >
-            <input
-              id="show-archived-templates"
-              type="checkbox"
-              checked={includeArchived}
-              onChange={(event) => setIncludeArchived(event.target.checked)}
-              className="h-4 w-4 rounded border-ink-300 accent-brand-600"
-            />
-            Show archived
-          </label>
-          <Link
-            href="/templates/new"
-            className={buttonStyles({ variant: "primary", size: "md" })}
-          >
-            <IconPlus className="h-4 w-4" />
-            New template
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        title="Checklist templates"
+        description="Reusable checklists for the documents you collect. Start a document request from a template to copy its items."
+        actions={
+          <>
+            <Label
+              htmlFor="show-archived-templates"
+              className="cursor-pointer"
+            >
+              <input
+                id="show-archived-templates"
+                type="checkbox"
+                checked={includeArchived}
+                onChange={(event) => setIncludeArchived(event.target.checked)}
+                className="h-4 w-4 rounded border-ink-300 accent-brand-600"
+              />
+              Show archived
+            </Label>
+            <Link
+              href="/templates/new"
+              className={buttonStyles({ variant: "primary", size: "md" })}
+            >
+              <IconPlus className="h-4 w-4" />
+              New template
+            </Link>
+          </>
+        }
+      />
 
       {actionError ? (
         <Alert tone="danger" title="Action failed">
@@ -164,15 +165,9 @@ export function TemplatesView() {
           </div>
         </Alert>
       ) : loading && templates.length === 0 ? (
-        <div className="flex items-center justify-center rounded-2xl border border-ink-100 bg-surface px-6 py-16 shadow-card">
-          <Spinner
-            size="lg"
-            label="Loading templates"
-            className="text-brand-600"
-          />
-        </div>
+        <LoadingPanel label="Loading templates" />
       ) : templates.length === 0 ? (
-        <Card>
+        <div className="rounded-lg border border-ink-200 bg-surface">
           <EmptyState
             icon={<IconTemplates />}
             title={
@@ -193,11 +188,11 @@ export function TemplatesView() {
               </Link>
             }
           />
-        </Card>
+        </div>
       ) : (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-ink-500">
-            <span>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-ink-600">
+            <span className="tabular-nums">
               Showing {templates.length} of {total}{" "}
               {total === 1 ? "template" : "templates"}
             </span>
@@ -209,112 +204,138 @@ export function TemplatesView() {
               />
             ) : null}
           </div>
-          <div
-            className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
-            aria-busy={loading || undefined}
-          >
-            {templates.map((template) => (
-              <Card key={template.id} className="flex flex-col">
-                <CardHeader className="flex-1">
-                  <div className="flex items-start justify-between gap-3">
-                    <CardTitle as="h2" className="text-base">
-                      <Link
-                        href={`/templates/${template.id}`}
-                        className="text-ink-950 hover:text-brand-700 hover:underline"
-                      >
-                        {template.name}
-                      </Link>
-                    </CardTitle>
-                    {template.is_archived ? (
-                      <Badge tone="neutral">Archived</Badge>
-                    ) : null}
-                  </div>
-                  <CardDescription className="line-clamp-2">
-                    {template.description || "No description."}
-                  </CardDescription>
-                  <p className="text-xs font-medium text-ink-500">
-                    {template.items.length}{" "}
-                    {template.items.length === 1 ? "item" : "items"}
-                  </p>
-                </CardHeader>
-                <CardContent className="mt-auto space-y-3 pt-0">
-                  {confirmDeleteId === template.id ? (
-                    <Alert tone="warning" title="Delete this template?">
-                      <div className="space-y-3">
-                        <p>
-                          Requests created from it keep their own copied items.
-                          This cannot be undone.
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          <Button
-                            type="button"
-                            variant="danger"
-                            size="sm"
-                            onClick={() => handleDelete(template.id)}
-                            loading={
-                              busy?.id === template.id &&
-                              busy.action === "delete"
-                            }
-                            disabled={busy !== null}
+          <TableContainer aria-busy={loading || undefined}>
+            <Table>
+              <THead>
+                <TR>
+                  <TH>Name</TH>
+                  <TH>Items</TH>
+                  <TH>Status</TH>
+                  <TH>Updated</TH>
+                  <TH className="text-right">Actions</TH>
+                </TR>
+              </THead>
+              <TBody>
+                {templates.map((template) => (
+                  <Fragment key={template.id}>
+                    <TR>
+                      <TD>
+                        <Link
+                          href={`/templates/${template.id}`}
+                          className="font-medium text-ink-950 transition-colors duration-150 hover:text-brand-700 hover:underline"
+                        >
+                          {template.name}
+                        </Link>
+                        {template.description ? (
+                          <p className="mt-0.5 max-w-md text-xs text-ink-600">
+                            {template.description}
+                          </p>
+                        ) : null}
+                      </TD>
+                      <TD>
+                        <span className="tabular-nums text-ink-700">
+                          {template.items.length}{" "}
+                          {template.items.length === 1 ? "item" : "items"}
+                        </span>
+                      </TD>
+                      <TD>
+                        {template.is_archived ? (
+                          <StatusLabel tone="neutral">Archived</StatusLabel>
+                        ) : (
+                          <StatusLabel tone="success">Active</StatusLabel>
+                        )}
+                      </TD>
+                      <TD>
+                        <span className="font-mono text-xs tabular-nums text-ink-600">
+                          {formatDate(template.updated_at)}
+                        </span>
+                      </TD>
+                      <TD>
+                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                          <Link
+                            href={`/templates/${template.id}`}
+                            className={buttonStyles({
+                              variant: "outline",
+                              size: "sm",
+                            })}
                           >
-                            Delete template
-                          </Button>
+                            Edit
+                          </Link>
                           <Button
                             type="button"
                             variant="outline"
                             size="sm"
-                            onClick={() => setConfirmDeleteId(null)}
-                            disabled={
+                            onClick={() => handleToggleArchive(template)}
+                            loading={
                               busy?.id === template.id &&
-                              busy.action === "delete"
+                              busy.action === "archive"
+                            }
+                            disabled={busy !== null}
+                          >
+                            {template.is_archived ? "Restore" : "Archive"}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="text-danger hover:bg-danger-soft hover:text-danger"
+                            onClick={() => setConfirmDeleteId(template.id)}
+                            disabled={
+                              busy !== null || confirmDeleteId === template.id
                             }
                           >
-                            Cancel
+                            <IconTrash className="h-4 w-4" />
+                            Delete
                           </Button>
                         </div>
-                      </div>
-                    </Alert>
-                  ) : null}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link
-                      href={`/templates/${template.id}`}
-                      className={buttonStyles({
-                        variant: "outline",
-                        size: "sm",
-                      })}
-                    >
-                      Edit
-                    </Link>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleToggleArchive(template)}
-                      loading={
-                        busy?.id === template.id && busy.action === "archive"
-                      }
-                      disabled={busy !== null}
-                    >
-                      {template.is_archived ? "Restore" : "Archive"}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="text-danger hover:bg-danger-soft hover:text-danger"
-                      onClick={() => setConfirmDeleteId(template.id)}
-                      disabled={
-                        busy !== null || confirmDeleteId === template.id
-                      }
-                    >
-                      <IconTrash className="h-4 w-4" />
-                      Delete
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                      </TD>
+                    </TR>
+                    {confirmDeleteId === template.id ? (
+                      <TR>
+                        <TD colSpan={5} className="bg-surface">
+                          <Alert tone="warning" title="Delete this template?">
+                            <div className="space-y-3">
+                              <p>
+                                Requests created from it keep their own copied
+                                items. This cannot be undone.
+                              </p>
+                              <div className="flex flex-wrap gap-2">
+                                <Button
+                                  type="button"
+                                  variant="danger"
+                                  size="sm"
+                                  onClick={() => handleDelete(template.id)}
+                                  loading={
+                                    busy?.id === template.id &&
+                                    busy.action === "delete"
+                                  }
+                                  disabled={busy !== null}
+                                >
+                                  Delete template
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => setConfirmDeleteId(null)}
+                                  disabled={
+                                    busy?.id === template.id &&
+                                    busy.action === "delete"
+                                  }
+                                >
+                                  Cancel
+                                </Button>
+                              </div>
+                            </div>
+                          </Alert>
+                        </TD>
+                      </TR>
+                    ) : null}
+                  </Fragment>
+                ))}
+              </TBody>
+            </Table>
+          </TableContainer>
         </div>
       )}
     </div>

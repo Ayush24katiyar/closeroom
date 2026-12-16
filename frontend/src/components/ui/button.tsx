@@ -22,23 +22,24 @@ export interface ButtonStyleOptions {
 }
 
 const baseStyles =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-55 aria-busy:cursor-wait";
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-55 aria-busy:cursor-wait";
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    "bg-brand-600 text-white shadow-sm hover:bg-brand-700 active:bg-brand-800",
+    "border border-ink-950 bg-ink-950 text-paper hover:border-ink-800 hover:bg-ink-800 active:border-ink-900 active:bg-ink-900",
   secondary:
-    "bg-brand-50 text-brand-800 hover:bg-brand-100 active:bg-brand-200",
+    "border border-brand-200 bg-brand-50 text-brand-800 hover:bg-brand-100 active:bg-brand-200",
   outline:
-    "border border-ink-200 bg-surface text-ink-800 shadow-xs hover:border-ink-300 hover:bg-ink-50 active:bg-ink-100",
-  ghost: "text-ink-700 hover:bg-ink-100 hover:text-ink-950 active:bg-ink-200",
-  danger: "bg-danger text-white shadow-sm hover:bg-danger/90 active:bg-danger/80",
+    "border border-ink-300 bg-surface text-ink-900 hover:bg-ink-50 active:bg-ink-100",
+  ghost:
+    "text-ink-700 hover:bg-ink-100 hover:text-ink-950 active:bg-ink-200",
+  danger: "border border-danger bg-danger text-white hover:brightness-95",
 };
 
 const sizeStyles: Record<ButtonSize, string> = {
-  sm: "h-8 px-3 text-sm",
-  md: "h-10 px-4 text-sm",
-  lg: "h-12 px-5 text-base",
+  sm: "h-8 px-3 text-[13px]",
+  md: "h-9 px-3.5 text-sm",
+  lg: "h-10 px-4 text-sm",
 };
 
 /**

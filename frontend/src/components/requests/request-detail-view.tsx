@@ -5,20 +5,16 @@ import type { FormEvent } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { DescriptionList } from "@/components/ui/description-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
-import { IconArrowRight, IconRequests } from "@/components/ui/icons";
+import { IconRequests } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
+import { LoadingPanel } from "@/components/ui/loading-panel";
+import { PageHeader } from "@/components/ui/page-header";
+import { ProgressBar } from "@/components/ui/progress";
+import { StatusLabel } from "@/components/ui/status";
 import { MagicLinkPanel } from "@/components/requests/magic-link-panel";
 import { RequestItemsList } from "@/components/requests/request-items-list";
 import { RequestReminders } from "@/components/requests/request-reminders";
@@ -52,6 +48,17 @@ function daysOverdue(dueDate: string | null): number {
   const todayMs = Date.parse(`${today}T00:00:00Z`);
   if (Number.isNaN(dueMs)) return 0;
   return Math.max(0, Math.round((todayMs - dueMs) / 86400000));
+}
+
+/** Whole days until the due date, based on the current UTC calendar date. */
+function daysUntilDue(dueDate: string | null): number | null {
+  if (!dueDate) return null;
+  const today = new Date().toISOString().slice(0, 10);
+  if (dueDate < today) return null;
+  const dueMs = Date.parse(`${dueDate}T00:00:00Z`);
+  const todayMs = Date.parse(`${today}T00:00:00Z`);
+  if (Number.isNaN(dueMs)) return null;
+  return Math.max(0, Math.round((dueMs - todayMs) / 86400000));
 }
 
 interface EditValues {
@@ -105,15 +112,17 @@ function RequestEditForm({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle as="h2">Edit request details</CardTitle>
-        <CardDescription>
+    <section className="rounded-lg border border-ink-200 bg-surface">
+      <div className="border-b border-ink-100 px-4 py-4 sm:px-5">
+        <h2 className="text-base font-semibold tracking-tight text-ink-950">
+          Edit request details
+        </h2>
+        <p className="mt-1 text-sm text-ink-600">
           Change the title, period label or due date. Changing the due date
           reschedules pending reminders.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+        </p>
+      </div>
+      <div className="px-4 py-4 sm:px-5">
         <form
           onSubmit={(event) => void handleSubmit(event)}
           noValidate
@@ -163,7 +172,7 @@ function RequestEditForm({
             </Button>
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               onClick={onCancel}
               disabled={saving}
             >
@@ -171,8 +180,8 @@ function RequestEditForm({
             </Button>
           </div>
         </form>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
@@ -342,18 +351,12 @@ function RequestDetail({ id }: { id: string }) {
   }
 
   if (loading) {
-    return (
-      <Card>
-        <div className="flex items-center justify-center gap-3 px-6 py-16 text-ink-500">
-          <Spinner size="md" label="Loading request" />
-        </div>
-      </Card>
-    );
+    return <LoadingPanel label="Loading request…" />;
   }
 
   if (notFound) {
     return (
-      <Card>
+      <div className="rounded-lg border border-ink-200 bg-surface">
         <EmptyState
           icon={<IconRequests />}
           title="Request not found"
@@ -367,7 +370,7 @@ function RequestDetail({ id }: { id: string }) {
             </Link>
           }
         />
-      </Card>
+      </div>
     );
   }
 
@@ -394,6 +397,7 @@ function RequestDetail({ id }: { id: string }) {
   const isComplete = request.status === "complete";
   const isCancelled = request.status === "cancelled";
   const overdue = isOpen ? daysOverdue(request.due_date) : 0;
+  const daysLeft = isOpen ? daysUntilDue(request.due_date) : null;
   const pct =
     request.progress.total > 0
       ? Math.round((request.progress.approved / request.progress.total) * 100)
@@ -401,23 +405,13 @@ function RequestDetail({ id }: { id: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-3">
-        <Link
-          href="/requests"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-600 hover:text-ink-950"
-        >
-          <IconArrowRight className="h-4 w-4 rotate-180" />
-          Back to requests
-        </Link>
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0 space-y-2">
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-semibold tracking-tight text-ink-950 sm:text-3xl">
-                {request.title}
-              </h1>
-              <RequestStatusBadge status={request.status} />
-            </div>
-            <p className="text-sm text-ink-500">
+      <PageHeader
+        backHref="/requests"
+        backLabel="Back to requests"
+        title={request.title}
+        description={
+          <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>
               For{" "}
               <Link
                 href={`/clients/${request.client_id}`}
@@ -425,9 +419,14 @@ function RequestDetail({ id }: { id: string }) {
               >
                 {request.client_name}
               </Link>
-            </p>
-          </div>
-
+            </span>
+            <span aria-hidden="true" className="text-ink-300">
+              ·
+            </span>
+            <RequestStatusBadge status={request.status} />
+          </span>
+        }
+        actions={
           <div className="flex flex-wrap items-center gap-2">
             {isDraft ? (
               <>
@@ -469,7 +468,7 @@ function RequestDetail({ id }: { id: string }) {
                 </Button>
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant="outline"
                   onClick={() => void handleReminder()}
                   loading={busy === "reminder"}
                   disabled={busy !== null}
@@ -487,8 +486,8 @@ function RequestDetail({ id }: { id: string }) {
               </>
             ) : null}
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {magicLink ? (
         <MagicLinkPanel
@@ -530,127 +529,111 @@ function RequestDetail({ id }: { id: string }) {
         />
       ) : null}
 
-      <Card>
-        <div className="p-5 sm:p-6">
-          <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <dt className="text-xs font-medium tracking-wide text-ink-500 uppercase">
-                Client
-              </dt>
-              <dd className="mt-1 text-ink-900">{request.client_name}</dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium tracking-wide text-ink-500 uppercase">
-                Period
-              </dt>
-              <dd className="mt-1 text-ink-900">
-                {request.period_label ?? "—"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium tracking-wide text-ink-500 uppercase">
-                Due date
-              </dt>
-              <dd className="mt-1 flex flex-wrap items-center gap-2 text-ink-900">
-                <span>
-                  {request.due_date ? formatDate(request.due_date) : "Not set"}
+      <section className="rounded-lg border border-ink-200 bg-surface p-4 sm:p-5">
+        <DescriptionList
+          columns={4}
+          items={[
+            { label: "Client", value: request.client_name },
+            { label: "Period", value: request.period_label ?? "—" },
+            {
+              label: "Due date",
+              value: (
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="font-mono tabular-nums">
+                    {request.due_date
+                      ? formatDate(request.due_date)
+                      : "Not set"}
+                  </span>
+                  {overdue > 0 ? (
+                    <StatusLabel tone="danger">
+                      Overdue by {overdue}d
+                    </StatusLabel>
+                  ) : daysLeft !== null ? (
+                    <StatusLabel tone="neutral">
+                      {daysLeft === 0 ? "Due today" : `Due in ${daysLeft}d`}
+                    </StatusLabel>
+                  ) : null}
                 </span>
-                {overdue > 0 ? (
-                  <Badge tone="danger">
-                    {overdue} {overdue === 1 ? "day" : "days"} overdue
-                  </Badge>
-                ) : null}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium tracking-wide text-ink-500 uppercase">
-                Progress
-              </dt>
-              <dd className="mt-1 text-ink-900">
-                {request.progress.approved} of {request.progress.total} items
-                approved
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium tracking-wide text-ink-500 uppercase">
-                Created
-              </dt>
-              <dd className="mt-1 text-ink-900">
-                {formatDateTime(request.created_at)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium tracking-wide text-ink-500 uppercase">
-                Sent
-              </dt>
-              <dd className="mt-1 text-ink-900">
-                {formatDateTime(request.sent_at)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium tracking-wide text-ink-500 uppercase">
-                Completed
-              </dt>
-              <dd className="mt-1 text-ink-900">
-                {formatDateTime(request.completed_at)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium tracking-wide text-ink-500 uppercase">
-                Last updated
-              </dt>
-              <dd className="mt-1 text-ink-900">
-                {formatDateTime(request.updated_at)}
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </Card>
+              ),
+            },
+            {
+              label: "Progress",
+              value: (
+                <span className="flex flex-col gap-1.5">
+                  <span className="tabular-nums">
+                    {request.progress.approved} of {request.progress.total}{" "}
+                    items approved
+                  </span>
+                  <ProgressBar
+                    value={pct}
+                    label={`Request progress: ${request.progress.approved} of ${request.progress.total} items approved`}
+                    size="sm"
+                  />
+                </span>
+              ),
+            },
+            {
+              label: "Created",
+              value: formatDateTime(request.created_at),
+              mono: true,
+            },
+            {
+              label: "Sent",
+              value: formatDateTime(request.sent_at),
+              mono: true,
+            },
+            {
+              label: "Completed",
+              value: formatDateTime(request.completed_at),
+              mono: true,
+            },
+            {
+              label: "Last updated",
+              value: formatDateTime(request.updated_at),
+              mono: true,
+            },
+          ]}
+        />
+      </section>
 
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1">
-              <CardTitle as="h2">Checklist</CardTitle>
-              <CardDescription>
-                {request.progress.approved} of {request.progress.total} items
-                approved
-                {request.progress.uploaded > 0
-                  ? ` · ${request.progress.uploaded} awaiting review`
-                  : ""}
-                {request.progress.changes_requested > 0
-                  ? ` · ${request.progress.changes_requested} changes requested`
-                  : ""}
-                .
-              </CardDescription>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-ink-700">{pct}%</span>
-              <span
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={pct}
-                aria-label={`${request.progress.approved} of ${request.progress.total} items approved`}
-                className="block h-2 w-28 overflow-hidden rounded-full bg-ink-100"
-              >
-                <span
-                  className="block h-full rounded-full bg-brand-600"
-                  style={{ width: `${pct}%` }}
-                />
-              </span>
-            </div>
+      <section className="space-y-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold tracking-tight text-ink-950">
+              Checklist
+            </h2>
+            <p className="mt-1 text-sm text-ink-600">
+              {request.progress.approved} of {request.progress.total} items
+              approved
+              {request.progress.uploaded > 0
+                ? ` · ${request.progress.uploaded} awaiting review`
+                : ""}
+              {request.progress.changes_requested > 0
+                ? ` · ${request.progress.changes_requested} changes requested`
+                : ""}
+              .
+            </p>
           </div>
-        </CardHeader>
-        <CardContent>
-          <RequestItemsList
-            requestId={request.id}
-            items={request.items}
-            requestStatus={request.status}
-            onChanged={refresh}
-          />
-        </CardContent>
-      </Card>
+          <div className="flex shrink-0 items-center gap-2.5 sm:pb-0.5">
+            <div className="w-28 sm:w-36">
+              <ProgressBar
+                value={pct}
+                label={`${request.progress.approved} of ${request.progress.total} items approved`}
+                size="sm"
+              />
+            </div>
+            <span className="w-9 text-right font-mono text-xs tabular-nums text-ink-600">
+              {pct}%
+            </span>
+          </div>
+        </div>
+        <RequestItemsList
+          requestId={request.id}
+          items={request.items}
+          requestStatus={request.status}
+          onChanged={refresh}
+        />
+      </section>
 
       <RequestReminders reminders={reminders} />
     </div>

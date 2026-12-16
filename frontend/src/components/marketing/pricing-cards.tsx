@@ -54,10 +54,10 @@ export function PricingCards() {
               key={plan.name}
               aria-labelledby={headingId}
               className={cn(
-                "flex h-full flex-col rounded-2xl border bg-surface p-6 shadow-card sm:p-8",
+                "flex h-full flex-col rounded-lg border bg-surface p-6 sm:p-8",
                 plan.highlighted
-                  ? "border-brand-300 ring-1 ring-brand-200"
-                  : "border-ink-100",
+                  ? "border-ink-900 border-t-2 border-t-brand-600"
+                  : "border-ink-200",
               )}
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -74,20 +74,20 @@ export function PricingCards() {
               </p>
 
               <p className="mt-6 flex items-baseline gap-1">
-                <span className="font-display text-5xl font-semibold tracking-tight text-ink-950">
+                <span className="text-5xl font-semibold tracking-tight text-ink-950 tabular-nums">
                   {plan.price}
                 </span>
                 <span className="text-sm font-medium text-ink-500">/mo</span>
               </p>
-              <p className="mt-1 text-xs text-ink-500">
+              <p className="mt-1.5 text-xs text-ink-500">
                 Flat monthly price per firm.
               </p>
 
-              <ul className="mt-6 flex-1 space-y-3 border-t border-ink-100 pt-6 text-sm">
+              <ul className="mt-6 flex-1 divide-y divide-ink-100 border-t border-ink-200 text-sm">
                 {plan.features.map((feature) => (
                   <li
                     key={feature}
-                    className="flex items-start gap-2.5 text-ink-700"
+                    className="flex items-start gap-2.5 py-2.5 text-ink-700"
                   >
                     <IconCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
                     <span>{feature}</span>
@@ -101,9 +101,9 @@ export function PricingCards() {
                 size="lg"
                 fullWidth
                 className="mt-8"
-                aria-label={`Start free with the ${plan.name} plan`}
+                aria-label={`Get started with the ${plan.name} plan`}
               >
-                Start free
+                Get started
               </CtaLink>
             </article>
           );
@@ -111,8 +111,8 @@ export function PricingCards() {
       </div>
 
       <p className="mx-auto mt-6 max-w-2xl text-center text-sm leading-relaxed text-ink-500">
-        Prices in USD, per firm. Founding pricing for early firms — cancel
-        anytime.
+        Prices in USD, per firm, per month. Flat rate — unlimited clients and
+        document requests on every plan.
       </p>
     </div>
   );

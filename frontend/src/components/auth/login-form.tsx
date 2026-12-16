@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { login } from "@/lib/api/auth";
@@ -36,12 +35,12 @@ export function LoginForm() {
   }
 
   return (
-    <Card className="p-6 sm:p-8">
+    <div>
       <div className="space-y-1.5">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink-950 sm:text-3xl">
+        <h1 className="text-2xl font-semibold tracking-tight text-ink-950">
           Welcome back
         </h1>
-        <p className="text-sm leading-relaxed text-ink-500">
+        <p className="text-sm leading-relaxed text-ink-600">
           Log in to see what is blocking your closes.
         </p>
       </div>
@@ -52,7 +51,7 @@ export function LoginForm() {
         </Alert>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+      <form onSubmit={handleSubmit} className="mt-7 space-y-5">
         <Field label="Email" required>
           <Input
             type="email"
@@ -83,12 +82,12 @@ export function LoginForm() {
         </Button>
       </form>
 
-      <div className="mt-6 space-y-3 border-t border-ink-100 pt-5 text-sm">
-        <p className="text-ink-500">
+      <div className="mt-7 space-y-3 border-t border-ink-200 pt-5 text-[13px]">
+        <p className="text-ink-600">
           New to CloseRoom?{" "}
           <Link
             href="/register"
-            className="font-medium text-brand-700 underline-offset-4 hover:text-brand-800 hover:underline"
+            className="font-medium text-brand-700 underline-offset-4 transition-colors hover:text-brand-800 hover:underline"
           >
             Create your firm account
           </Link>
@@ -96,13 +95,13 @@ export function LoginForm() {
         <p>
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-md py-0.5 font-medium text-ink-500 hover:text-ink-900"
+            className="inline-flex items-center gap-1.5 rounded-md py-0.5 font-medium text-ink-600 transition-colors hover:text-ink-950"
           >
             <span aria-hidden="true">←</span>
             Back to home
           </Link>
         </p>
       </div>
-    </Card>
+    </div>
   );
 }

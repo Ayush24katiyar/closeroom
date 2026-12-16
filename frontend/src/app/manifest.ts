@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Client document portal for bookkeeping and tax firms: magic-link uploads, automated reminders, a close-blocking dashboard and an audit log.",
     start_url: "/",
     display: "standalone",
-    background_color: "#faf9f6",
-    theme_color: "#0e7a5f",
+    background_color: "#F7F4EC",
+    theme_color: "#1F5A43",
     icons: [
       {
         src: "/icon.svg",

@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { TemplateForm } from "@/components/templates/template-form";
 import type { TemplateFormValues } from "@/components/templates/template-form";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -16,7 +15,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { IconTrash } from "@/components/ui/icons";
-import { Spinner } from "@/components/ui/spinner";
+import { LoadingPanel } from "@/components/ui/loading-panel";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusLabel } from "@/components/ui/status";
 import { ApiError, errorMessage } from "@/lib/api/http";
 import {
   archiveTemplate,
@@ -136,20 +137,9 @@ function TemplateEdit({ templateId }: { templateId: string }) {
   if (!template) {
     return (
       <div className="space-y-6">
-        <Link
-          href="/templates"
-          className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:text-brand-800 hover:underline"
-        >
-          ← Back to templates
-        </Link>
+        <BackLink href="/templates">Back to templates</BackLink>
         {loading ? (
-          <div className="flex items-center justify-center rounded-2xl border border-ink-100 bg-surface px-6 py-16 shadow-card">
-            <Spinner
-              size="lg"
-              label="Loading template"
-              className="text-brand-600"
-            />
-          </div>
+          <LoadingPanel label="Loading template" />
         ) : (
           <Alert tone="danger" title="Could not load this template">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -173,28 +163,77 @@ function TemplateEdit({ templateId }: { templateId: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-3">
-        <Link
-          href="/templates"
-          className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:text-brand-800 hover:underline"
-        >
-          ← Back to templates
-        </Link>
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight text-ink-950 sm:text-3xl">
-              {template.name}
-            </h1>
-            <Badge tone={isArchived ? "neutral" : "success"}>
-              {isArchived ? "Archived" : "Active"}
-            </Badge>
-          </div>
-          <p className="text-sm text-ink-500">
+      <PageHeader
+        backHref="/templates"
+        backLabel="Back to templates"
+        title={template.name}
+        description={
+          <span className="font-mono text-xs tabular-nums text-ink-500">
             Created {formatDateTime(template.created_at)} · Updated{" "}
             {formatDateTime(template.updated_at)}
-          </p>
-        </div>
-      </div>
+          </span>
+        }
+        actions={
+          <>
+            <StatusLabel tone={isArchived ? "neutral" : "success"}>
+              {isArchived ? "Archived" : "Active"}
+            </StatusLabel>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleToggleArchive}
+              loading={busy === "status"}
+              disabled={busy !== null}
+            >
+              {isArchived ? "Restore template" : "Archive template"}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="text-danger hover:bg-danger-soft hover:text-danger"
+              onClick={() => setConfirmDelete(true)}
+              disabled={busy !== null || confirmDelete}
+            >
+              <IconTrash className="h-4 w-4" />
+              Delete template
+            </Button>
+          </>
+        }
+      />
+
+      {confirmDelete ? (
+        <Alert tone="warning" title="Delete this template?">
+          <div className="space-y-3">
+            <p>
+              This permanently deletes the template. Requests created from it
+              keep their own copied items.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                onClick={handleDelete}
+                loading={busy === "delete"}
+                disabled={busy !== null}
+              >
+                Yes, delete template
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setConfirmDelete(false)}
+                disabled={busy === "delete"}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </Alert>
+      ) : null}
 
       {isArchived ? (
         <Alert tone="warning" title="This template is archived">
@@ -233,69 +272,6 @@ function TemplateEdit({ templateId }: { templateId: string }) {
             submitLabel="Save changes"
             onSubmit={handleSave}
           />
-        </CardContent>
-      </Card>
-
-      <Card className="max-w-3xl">
-        <CardHeader>
-          <CardTitle as="h2">Archive or delete</CardTitle>
-          <CardDescription>
-            Archive the template to hide it from the default list. Deleting is
-            permanent; requests created from it keep their own copied items.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleToggleArchive}
-              loading={busy === "status"}
-              disabled={busy !== null}
-            >
-              {isArchived ? "Restore template" : "Archive template"}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className="text-danger hover:bg-danger-soft hover:text-danger"
-              onClick={() => setConfirmDelete(true)}
-              disabled={busy !== null || confirmDelete}
-            >
-              <IconTrash className="h-4 w-4" />
-              Delete template
-            </Button>
-          </div>
-
-          {confirmDelete ? (
-            <Alert tone="warning" title="Delete this template?">
-              <div className="space-y-3">
-                <p>
-                  This permanently deletes the template. Requests created from
-                  it keep their own copied items.
-                </p>
-                <div className="flex flex-wrap gap-3">
-                  <Button
-                    type="button"
-                    variant="danger"
-                    onClick={handleDelete}
-                    loading={busy === "delete"}
-                    disabled={busy !== null}
-                  >
-                    Yes, delete template
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setConfirmDelete(false)}
-                    disabled={busy === "delete"}
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </div>
-            </Alert>
-          ) : null}
         </CardContent>
       </Card>
     </div>

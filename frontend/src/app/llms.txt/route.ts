@@ -34,7 +34,7 @@ export function GET(): Response {
     "",
     "- Starter: $29/mo per firm. Unlimited clients, unlimited document requests, magic-link uploads, automated reminders, close-blocking dashboard, review and request changes, audit log.",
     "- Studio: $49/mo per firm. Everything in Starter plus priority email support and guided onboarding with template setup.",
-    "- Flat per-firm pricing in USD. No per-client fees. Founding pricing for early firms; cancel anytime.",
+    "- Flat per-firm pricing in USD. No per-client fees. Unlimited clients and document requests on every plan.",
     "",
     "## Main pages",
     "",

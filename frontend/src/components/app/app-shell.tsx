@@ -70,21 +70,23 @@ function BrandBlock({
       <Link
         href="/dashboard"
         onClick={onNavigate}
-        className="inline-flex items-center gap-2.5 rounded-lg text-ink-950"
+        className="flex min-w-0 items-center gap-2.5 rounded-md text-ink-950"
       >
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white">
-          <LogoMark className="h-5 w-5" />
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-brand-600 text-white">
+          <LogoMark className="h-[18px] w-[18px]" />
         </span>
-        <span className="text-base font-semibold tracking-tight">
-          CloseRoom
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold tracking-tight">
+            CloseRoom
+          </span>
+          <span
+            className="block truncate text-xs text-ink-500"
+            title={firmName}
+          >
+            {firmName}
+          </span>
         </span>
       </Link>
-      <p
-        className="mt-3 truncate text-xs font-medium text-ink-500"
-        title={firmName}
-      >
-        {firmName}
-      </p>
     </div>
   );
 }
@@ -98,7 +100,7 @@ function Navigation({
 }) {
   return (
     <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3 py-4">
-      <p className="px-3 pb-2 text-xs font-semibold tracking-[0.14em] text-ink-400 uppercase">
+      <p className="px-3 pb-2 font-mono text-[11px] tracking-wide text-ink-500 uppercase">
         Workspace
       </p>
       <ul className="space-y-1">
@@ -111,15 +113,15 @@ function Navigation({
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  "group flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors",
                   active
-                    ? "bg-brand-50 text-brand-800"
+                    ? "bg-brand-50 font-medium text-brand-800"
                     : "text-ink-600 hover:bg-ink-50 hover:text-ink-950",
                 )}
               >
                 <Icon
                   className={cn(
-                    "h-[18px] w-[18px] shrink-0",
+                    "h-4 w-4 shrink-0",
                     active
                       ? "text-brand-700"
                       : "text-ink-400 group-hover:text-ink-600",
@@ -131,7 +133,7 @@ function Navigation({
           );
         })}
       </ul>
-      <div className="mt-6 px-1">
+      <div className="mt-6">
         <Link
           href="/requests/new"
           onClick={onNavigate}
@@ -162,12 +164,12 @@ function AccountBlock({
 }) {
   const avatarText = initials(user.full_name) || initials(user.email) || "?";
   return (
-    <div className="space-y-3 border-t border-ink-100 p-4">
+    <div className="space-y-3 border-t border-ink-200 p-4">
       {logoutError ? <Alert tone="danger">{logoutError}</Alert> : null}
       <div className="flex min-w-0 items-center gap-3">
         <span
           aria-hidden="true"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-800"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-brand-50 text-xs font-semibold text-brand-800"
         >
           {avatarText}
         </span>
@@ -287,8 +289,8 @@ export function AppShell({ children }: AppShellProps) {
         id="main-content"
         className="flex flex-1 flex-col items-center justify-center gap-4 px-4 py-24"
       >
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-600 text-white">
-          <LogoMark className="h-6 w-6" />
+        <span className="flex h-10 w-10 items-center justify-center rounded-md bg-brand-600 text-white">
+          <LogoMark className="h-5 w-5" />
         </span>
         <Spinner
           size="md"
@@ -305,8 +307,8 @@ export function AppShell({ children }: AppShellProps) {
         id="main-content"
         className="flex flex-1 flex-col items-center justify-center gap-4 px-4 py-24"
       >
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-600 text-white">
-          <LogoMark className="h-6 w-6" />
+        <span className="flex h-10 w-10 items-center justify-center rounded-md bg-brand-600 text-white">
+          <LogoMark className="h-5 w-5" />
         </span>
         <Alert
           tone="danger"
@@ -325,8 +327,8 @@ export function AppShell({ children }: AppShellProps) {
   return (
     <div className="flex min-h-dvh flex-1 flex-col lg:flex-row">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-ink-100 bg-surface lg:flex">
-        <div className="border-b border-ink-100 px-5 py-5">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-ink-200 bg-surface lg:flex">
+        <div className="border-b border-ink-200 px-4 py-4">
           <BrandBlock firmName={firm.name} />
         </div>
         <Navigation pathname={pathname} />
@@ -340,13 +342,13 @@ export function AppShell({ children }: AppShellProps) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile top bar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-ink-100 bg-surface/95 px-4 backdrop-blur-sm lg:hidden">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-ink-200 bg-paper px-4 lg:hidden">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 rounded-lg text-ink-950"
+            className="inline-flex items-center gap-2.5 rounded-md text-ink-950"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white">
-              <LogoMark className="h-[18px] w-[18px]" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-brand-600 text-white">
+              <LogoMark className="h-4 w-4" />
             </span>
             <span className="text-sm font-semibold tracking-tight">
               CloseRoom
@@ -359,7 +361,7 @@ export function AppShell({ children }: AppShellProps) {
             aria-label="Open navigation menu"
             aria-expanded={mobileOpen}
             aria-controls="app-mobile-nav"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-ink-200 bg-surface text-ink-700 transition-colors hover:bg-ink-50 active:bg-ink-100"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-ink-200 bg-surface text-ink-700 transition-colors hover:bg-ink-50 hover:text-ink-950 active:bg-ink-100"
           >
             <IconMenu className="h-5 w-5" />
           </button>
@@ -382,16 +384,16 @@ export function AppShell({ children }: AppShellProps) {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Navigation menu"
-                className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-surface shadow-card"
+                className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-ink-200 bg-surface"
               >
-                <div className="flex items-start justify-between gap-3 border-b border-ink-100 px-5 py-5 pr-3">
+                <div className="flex items-start justify-between gap-3 border-b border-ink-200 px-4 py-4 pr-3">
                   <BrandBlock firmName={firm.name} onNavigate={closeMobile} />
                   <button
                     ref={closeButtonRef}
                     type="button"
                     onClick={closeMobile}
                     aria-label="Close navigation menu"
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink-600 transition-colors hover:bg-ink-50 hover:text-ink-950 active:bg-ink-100"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-ink-600 transition-colors hover:bg-ink-50 hover:text-ink-950 active:bg-ink-100"
                   >
                     <IconClose className="h-5 w-5" />
                   </button>

@@ -17,7 +17,10 @@ export const TableContainer = forwardRef<
   return (
     <div
       ref={ref}
-      className={cn("w-full overflow-x-auto overscroll-x-contain", className)}
+      className={cn(
+        "w-full overflow-x-auto overscroll-x-contain rounded-lg border border-ink-200 bg-surface",
+        className,
+      )}
       {...props}
     />
   );
@@ -46,10 +49,7 @@ export const THead = forwardRef<
   return (
     <thead
       ref={ref}
-      className={cn(
-        "border-b border-ink-100 bg-ink-50/70 text-ink-500",
-        className,
-      )}
+      className={cn("border-b border-ink-200 text-ink-600", className)}
       {...props}
     />
   );
@@ -62,7 +62,10 @@ export const TBody = forwardRef<
   return (
     <tbody
       ref={ref}
-      className={cn("divide-y divide-ink-100", className)}
+      className={cn(
+        "divide-y divide-ink-100 [&>tr]:transition-colors [&>tr:hover]:bg-ink-50/60",
+        className,
+      )}
       {...props}
     />
   );
@@ -72,13 +75,7 @@ export const TR = forwardRef<
   HTMLTableRowElement,
   HTMLAttributes<HTMLTableRowElement>
 >(function TR({ className, ...props }, ref) {
-  return (
-    <tr
-      ref={ref}
-      className={cn("transition-colors hover:bg-ink-50/60", className)}
-      {...props}
-    />
-  );
+  return <tr ref={ref} className={cn(className)} {...props} />;
 });
 
 export const TH = forwardRef<
@@ -90,7 +87,7 @@ export const TH = forwardRef<
       ref={ref}
       scope={scope}
       className={cn(
-        "px-4 py-3 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-ink-500 uppercase",
+        "bg-ink-50/70 px-4 py-2.5 text-left align-middle text-xs font-medium whitespace-nowrap text-ink-600",
         className,
       )}
       {...props}
@@ -105,7 +102,10 @@ export const TD = forwardRef<
   return (
     <td
       ref={ref}
-      className={cn("px-4 py-3 align-middle text-ink-700", className)}
+      className={cn(
+        "px-4 py-2.5 align-middle text-sm text-ink-800",
+        className,
+      )}
       {...props}
     />
   );

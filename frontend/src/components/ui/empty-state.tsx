@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 export interface EmptyStateProps
   extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
-  /** Decorative icon rendered inside a soft brand circle. */
+  /** Optional decorative glyph rendered small and muted above the title. */
   icon?: ReactNode;
   title: ReactNode;
   description?: ReactNode;
@@ -23,23 +23,23 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(
       <div
         ref={ref}
         className={cn(
-          "flex flex-col items-center justify-center gap-3 rounded-2xl px-6 py-12 text-center",
+          "flex flex-col items-center justify-center gap-2 px-4 py-8 text-center",
           className,
         )}
         {...props}
       >
         {icon ? (
           <span
-            className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-600 [&>svg]:h-6 [&>svg]:w-6"
+            className="text-ink-400 [&>svg]:h-5 [&>svg]:w-5"
             aria-hidden="true"
           >
             {icon}
           </span>
         ) : null}
-        <div className="max-w-sm space-y-1.5">
+        <div className="max-w-sm space-y-1">
           <h3 className="text-base font-semibold text-ink-950">{title}</h3>
           {description ? (
-            <p className="text-sm leading-relaxed text-ink-500">
+            <p className="text-sm leading-relaxed text-ink-600">
               {description}
             </p>
           ) : null}

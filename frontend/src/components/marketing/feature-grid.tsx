@@ -61,12 +61,12 @@ export function FeatureGrid() {
     <section aria-labelledby="features-heading">
       <div className="mx-auto w-full max-w-6xl px-6 py-16 sm:py-20">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-[0.18em] text-brand-700 uppercase">
+          <p className="font-mono text-[11px] tracking-wide text-ink-500 uppercase">
             Features
           </p>
           <h2
             id="features-heading"
-            className="mt-3 text-3xl font-semibold tracking-tight text-ink-950 sm:text-4xl"
+            className="mt-3 text-3xl font-semibold tracking-[-0.02em] text-ink-950 sm:text-4xl"
           >
             A calmer way to collect client documents
           </h2>
@@ -76,18 +76,16 @@ export function FeatureGrid() {
           </p>
         </div>
 
-        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-12 grid border-t border-l border-ink-200 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((feature) => {
             const Icon = feature.icon;
             return (
               <article
                 key={feature.title}
-                className="flex h-full flex-col rounded-2xl border border-ink-100 bg-surface p-6 shadow-card"
+                className="border-r border-b border-ink-200 bg-surface p-6"
               >
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-                  <Icon className="h-5 w-5" />
-                </span>
-                <h3 className="mt-5 text-base font-semibold tracking-tight text-ink-950">
+                <Icon className="h-4 w-4 text-ink-400" />
+                <h3 className="mt-4 text-base font-semibold tracking-tight text-ink-950">
                   {feature.title}
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-ink-600">
@@ -98,10 +96,10 @@ export function FeatureGrid() {
           })}
         </div>
 
-        <p className="mt-10">
+        <p className="mt-8">
           <Link
             href="/features"
-            className="inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-brand-700 underline decoration-brand-300 underline-offset-4 transition-colors hover:text-brand-800 hover:decoration-brand-600"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 transition-colors duration-150 hover:text-brand-800"
           >
             See how every feature works
             <IconArrowRight className="h-4 w-4" />

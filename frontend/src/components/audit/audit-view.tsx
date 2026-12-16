@@ -3,14 +3,16 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { IconAudit } from "@/components/ui/icons";
 import { Label } from "@/components/ui/label";
+import { LoadingPanel } from "@/components/ui/loading-panel";
+import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { StatusLabel } from "@/components/ui/status";
 import {
   Table,
   TableContainer,
@@ -69,14 +71,14 @@ function AuditDetails({
   const hiddenCount = entries.length - visible.length;
 
   return (
-    <div className="min-w-[10rem] max-w-xs space-y-1.5 text-xs">
+    <div className="min-w-[10rem] max-w-xs space-y-1.5 text-[13px]">
       <dl className="space-y-0.5">
         {visible.map(([key, value]) => {
           const text = summarizeValue(value);
           return (
             <div key={key} className="flex gap-1.5">
-              <dt className="shrink-0 font-medium text-ink-500">{key}:</dt>
-              <dd className="truncate text-ink-700" title={text}>
+              <dt className="shrink-0 text-ink-500">{key}:</dt>
+              <dd className="truncate text-ink-600" title={text}>
                 {text}
               </dd>
             </div>
@@ -90,7 +92,7 @@ function AuditDetails({
         <summary className="cursor-pointer text-xs font-medium text-brand-700 underline-offset-4 hover:underline focus-visible:underline">
           View
         </summary>
-        <pre className="mt-1.5 max-h-56 overflow-auto rounded-lg border border-ink-100 bg-ink-50 p-2 font-mono text-[11px] leading-relaxed break-words whitespace-pre-wrap text-ink-800">
+        <pre className="mt-1.5 max-h-56 overflow-auto rounded-md border border-ink-200 bg-ink-50 p-2 font-mono text-[11px] leading-relaxed break-words whitespace-pre-wrap text-ink-800">
           {JSON.stringify(details, null, 2)}
         </pre>
       </details>
@@ -149,32 +151,30 @@ export function AuditView() {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink-950 sm:text-3xl">
-          Audit log
-        </h1>
-        <p className="text-sm text-ink-500">
-          Every important action in your firm, newest first.
-        </p>
-      </header>
+      <PageHeader
+        title="Audit log"
+        description="Every important action in your firm, newest first."
+      />
 
-      <div className="flex flex-col gap-1.5 sm:w-64">
-        <Label htmlFor="audit-entity-filter">Entity type</Label>
-        <Select
-          id="audit-entity-filter"
-          value={entityType}
-          onChange={(event) => {
-            setEntityType(event.target.value);
-            setOffset(0);
-          }}
-        >
-          <option value="">All entities</option>
-          {ENTITY_TYPES.map((entity) => (
-            <option key={entity.value} value={entity.value}>
-              {entity.label}
-            </option>
-          ))}
-        </Select>
+      <div className="flex flex-wrap items-end gap-4 border-b border-ink-200 pb-4">
+        <div className="flex w-full flex-col gap-1.5 sm:w-64">
+          <Label htmlFor="audit-entity-filter">Entity type</Label>
+          <Select
+            id="audit-entity-filter"
+            value={entityType}
+            onChange={(event) => {
+              setEntityType(event.target.value);
+              setOffset(0);
+            }}
+          >
+            <option value="">All entities</option>
+            {ENTITY_TYPES.map((entity) => (
+              <option key={entity.value} value={entity.value}>
+                {entity.label}
+              </option>
+            ))}
+          </Select>
+        </div>
       </div>
 
       {error ? (
@@ -193,11 +193,7 @@ export function AuditView() {
         </Alert>
       ) : null}
 
-      {loading && !data ? (
-        <div className="flex items-center justify-center rounded-2xl border border-ink-100 bg-surface py-16 shadow-card">
-          <Spinner size="md" label="Loading audit log" />
-        </div>
-      ) : null}
+      {loading && !data ? <LoadingPanel label="Loading audit log" /> : null}
 
       {data && !error ? (
         data.items.length === 0 ? (
@@ -230,10 +226,7 @@ export function AuditView() {
           </Card>
         ) : (
           <>
-            <TableContainer
-              className="rounded-2xl border border-ink-100 bg-surface shadow-card"
-              aria-busy={loading || undefined}
-            >
+            <TableContainer aria-busy={loading || undefined}>
               <Table className="min-w-[52rem]">
                 <THead>
                   <TR className="hover:bg-transparent">
@@ -249,7 +242,7 @@ export function AuditView() {
                     <TR key={log.id} className="align-top">
                       <TD className="align-top">
                         <div className="space-y-0.5 whitespace-nowrap">
-                          <p className="text-ink-900">
+                          <p className="font-mono text-xs text-ink-900">
                             {formatDateTime(log.created_at)}
                           </p>
                           <p className="text-xs text-ink-500">
@@ -258,13 +251,13 @@ export function AuditView() {
                         </div>
                       </TD>
                       <TD className="align-top">
-                        <Badge
+                        <StatusLabel
                           tone={
                             ACTOR_TONE[log.actor_type] ?? ACTOR_TONE.system
                           }
                         >
                           {titleCaseStatus(log.actor_type)}
-                        </Badge>
+                        </StatusLabel>
                       </TD>
                       <TD className="align-top">
                         <div className="space-y-0.5">
@@ -302,7 +295,7 @@ export function AuditView() {
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p
-                className="flex items-center gap-2 text-xs text-ink-500 tabular-nums"
+                className="flex items-center gap-2 text-[13px] text-ink-600 tabular-nums"
                 role="status"
                 aria-live="polite"
               >

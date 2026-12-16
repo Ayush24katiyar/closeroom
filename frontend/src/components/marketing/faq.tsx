@@ -30,38 +30,36 @@ export function Faq({
     <section
       id={id}
       aria-labelledby={headingId}
-      className="mx-auto w-full max-w-3xl px-6 py-16 sm:py-20"
+      className="mx-auto grid w-full max-w-6xl gap-8 px-6 py-16 sm:py-20 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16"
     >
-      <div className="text-center">
+      <div>
         {eyebrow ? (
-          <p className="text-xs font-semibold tracking-[0.18em] text-brand-700 uppercase">
+          <p className="font-mono text-[11px] tracking-wide text-ink-500 uppercase">
             {eyebrow}
           </p>
         ) : null}
         <h2
           id={headingId}
-          className="mt-3 text-3xl font-semibold tracking-tight text-ink-950 sm:text-4xl"
+          className="mt-3 text-3xl font-semibold tracking-[-0.02em] text-ink-950 sm:text-4xl"
         >
           {heading}
         </h2>
         {intro ? (
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-ink-600">
+          <p className="mt-4 max-w-md text-base leading-relaxed text-ink-600">
             {intro}
           </p>
         ) : null}
       </div>
 
-      <div className="mt-10 divide-y divide-ink-100 overflow-hidden rounded-2xl border border-ink-100 bg-surface shadow-card">
+      <div className="divide-y divide-ink-200 border-y border-ink-200 bg-surface">
         {items.map((item) => (
-          <details key={item.question} className="group px-5 sm:px-6">
+          <details key={item.question} className="group px-1 sm:px-4">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-left text-base font-medium text-ink-950 marker:hidden [&::-webkit-details-marker]:hidden">
               <span>{item.question}</span>
-              <span
+              <IconPlus
                 aria-hidden="true"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-ink-200 text-ink-500 transition-transform duration-150 group-open:rotate-45 group-open:border-brand-200 group-open:bg-brand-50 group-open:text-brand-700"
-              >
-                <IconPlus className="h-3.5 w-3.5" />
-              </span>
+                className="h-4 w-4 shrink-0 text-ink-400 transition-colors duration-150 group-open:rotate-45 group-open:text-brand-700"
+              />
             </summary>
             <p className="pb-5 text-sm leading-relaxed text-ink-600 sm:pr-10">
               {item.answer}

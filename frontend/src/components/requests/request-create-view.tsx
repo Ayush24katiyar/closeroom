@@ -6,18 +6,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonStyles } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
-import { IconArrowRight, IconPlus, IconTrash } from "@/components/ui/icons";
+import { IconPlus, IconTrash } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
+import { LoadingPanel } from "@/components/ui/loading-panel";
+import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { ApiError, errorMessage } from "@/lib/api/http";
 import { listClients } from "@/lib/api/clients";
 import { createRequest } from "@/lib/api/requests";
@@ -187,31 +181,20 @@ export function RequestCreateView() {
     }
   }
 
+  const selectedTemplate =
+    templates.find((template) => template.id === templateId) ?? null;
+
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <Link
-          href="/requests"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-600 hover:text-ink-950"
-        >
-          <IconArrowRight className="h-4 w-4 rotate-180" />
-          Back to requests
-        </Link>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink-950 sm:text-3xl">
-          New request
-        </h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-ink-500">
-          Pick a client, build the checklist and set a due date. The request
-          starts as a draft until you send the magic link.
-        </p>
-      </div>
+      <PageHeader
+        backHref="/requests"
+        backLabel="Back to requests"
+        title="New request"
+        description="Pick a client, build the checklist and set a due date. The request starts as a draft until you send the magic link."
+      />
 
       {loading ? (
-        <Card>
-          <div className="flex items-center justify-center gap-3 px-6 py-16 text-ink-500">
-            <Spinner size="md" label="Loading clients and templates" />
-          </div>
-        </Card>
+        <LoadingPanel label="Loading clients and templates" />
       ) : loadError ? (
         <Alert tone="danger" title="Couldn't load clients and templates">
           <div className="space-y-3">
@@ -230,110 +213,112 @@ export function RequestCreateView() {
         <form
           onSubmit={(event) => void handleSubmit(event)}
           noValidate
-          className="space-y-6"
+          className="space-y-6 rounded-lg border border-ink-200 bg-surface p-4 sm:p-6"
         >
-          <Card>
-            <CardHeader>
-              <CardTitle as="h2">Request details</CardTitle>
-              <CardDescription>
+          <section className="space-y-4">
+            <div className="space-y-0.5">
+              <h2 className="text-sm font-semibold text-ink-950">
+                Request details
+              </h2>
+              <p className="text-[13px] text-ink-600">
                 Who the request is for and when it is due.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <Field
-                  label="Client"
-                  required
-                  error={fieldErrors.client}
-                  hint={
-                    clients.length === 0 ? (
-                      <>
-                        No active clients yet.{" "}
-                        <Link
-                          href="/clients"
-                          className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800"
-                        >
-                          Add a client
-                        </Link>{" "}
-                        to get started.
-                      </>
-                    ) : undefined
-                  }
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <Field
+                label="Client"
+                required
+                error={fieldErrors.client}
+                hint={
+                  clients.length === 0 ? (
+                    <>
+                      No active clients yet.{" "}
+                      <Link
+                        href="/clients"
+                        className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800"
+                      >
+                        Add a client
+                      </Link>{" "}
+                      to get started.
+                    </>
+                  ) : undefined
+                }
+              >
+                <Select
+                  value={clientId}
+                  onChange={(event) => {
+                    setClientId(event.target.value);
+                    clearFieldError("client");
+                  }}
+                  disabled={clients.length === 0 || submitting}
                 >
-                  <Select
-                    value={clientId}
-                    onChange={(event) => {
-                      setClientId(event.target.value);
-                      clearFieldError("client");
-                    }}
-                    disabled={clients.length === 0 || submitting}
-                  >
-                    <option value="">
-                      {clients.length === 0
-                        ? "No active clients"
-                        : "Select a client"}
+                  <option value="">
+                    {clients.length === 0
+                      ? "No active clients"
+                      : "Select a client"}
+                  </option>
+                  {clients.map((client) => (
+                    <option key={client.id} value={client.id}>
+                      {client.name}
                     </option>
-                    {clients.map((client) => (
-                      <option key={client.id} value={client.id}>
-                        {client.name}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
+                  ))}
+                </Select>
+              </Field>
 
-                <Field label="Title" required error={fieldErrors.title}>
-                  <Input
-                    value={title}
-                    onChange={(event) => {
-                      setTitle(event.target.value);
-                      clearFieldError("title");
-                    }}
-                    placeholder="e.g. November 2026 bookkeeping"
-                    maxLength={200}
-                    disabled={submitting}
-                    autoComplete="off"
-                  />
-                </Field>
+              <Field label="Title" required error={fieldErrors.title}>
+                <Input
+                  value={title}
+                  onChange={(event) => {
+                    setTitle(event.target.value);
+                    clearFieldError("title");
+                  }}
+                  placeholder="e.g. November 2026 bookkeeping"
+                  maxLength={200}
+                  disabled={submitting}
+                  autoComplete="off"
+                />
+              </Field>
 
-                <Field
-                  label="Period label"
-                  hint="Optional. Shown on the request and in emails."
-                >
-                  <Input
-                    value={periodLabel}
-                    onChange={(event) => setPeriodLabel(event.target.value)}
-                    placeholder="e.g. Nov 2026"
-                    maxLength={100}
-                    disabled={submitting}
-                    autoComplete="off"
-                  />
-                </Field>
+              <Field
+                label="Period label"
+                hint="Optional. Shown on the request and in emails."
+              >
+                <Input
+                  value={periodLabel}
+                  onChange={(event) => setPeriodLabel(event.target.value)}
+                  placeholder="e.g. Nov 2026"
+                  maxLength={100}
+                  disabled={submitting}
+                  autoComplete="off"
+                />
+              </Field>
 
-                <Field
-                  label="Due date"
-                  hint="Optional. Reminders are scheduled from this date."
-                >
-                  <Input
-                    type="date"
-                    value={dueDate}
-                    onChange={(event) => setDueDate(event.target.value)}
-                    disabled={submitting}
-                  />
-                </Field>
-              </div>
-            </CardContent>
-          </Card>
+              <Field
+                label="Due date"
+                hint="Optional. Reminders are scheduled from this date."
+              >
+                <Input
+                  type="date"
+                  value={dueDate}
+                  onChange={(event) => setDueDate(event.target.value)}
+                  disabled={submitting}
+                />
+              </Field>
+            </div>
+          </section>
 
-          <Card>
-            <CardHeader>
-              <CardTitle as="h2">Checklist</CardTitle>
-              <CardDescription>
+          <section className="space-y-4 border-t border-ink-200 pt-5">
+            <div className="space-y-0.5">
+              <h2 className="text-sm font-semibold text-ink-950">Checklist</h2>
+              <p className="text-[13px] text-ink-600">
                 Use a saved template or write the items for this request.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-5">
+              </p>
+            </div>
+
+            <div className="space-y-5">
               <div
-                className="inline-flex w-full max-w-md rounded-lg border border-ink-200 bg-ink-50 p-1"
+                className="inline-flex w-full max-w-md rounded-md border border-ink-200 bg-ink-50/60 p-0.5"
                 role="group"
                 aria-label="Checklist source"
               >
@@ -347,10 +332,10 @@ export function RequestCreateView() {
                   }}
                   disabled={submitting}
                   className={cn(
-                    "flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+                    "flex-1 rounded-[5px] border px-3 py-1.5 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
                     mode === "template"
-                      ? "bg-surface text-ink-950 shadow-xs"
-                      : "text-ink-600 hover:text-ink-900",
+                      ? "border-ink-200 bg-surface text-ink-950"
+                      : "border-transparent text-ink-600 hover:text-ink-900",
                   )}
                 >
                   Use a checklist template
@@ -365,10 +350,10 @@ export function RequestCreateView() {
                   }}
                   disabled={submitting}
                   className={cn(
-                    "flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+                    "flex-1 rounded-[5px] border px-3 py-1.5 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
                     mode === "custom"
-                      ? "bg-surface text-ink-950 shadow-xs"
-                      : "text-ink-600 hover:text-ink-900",
+                      ? "border-ink-200 bg-surface text-ink-950"
+                      : "border-transparent text-ink-600 hover:text-ink-900",
                   )}
                 >
                   Write custom checklist
@@ -390,29 +375,74 @@ export function RequestCreateView() {
                     </p>
                   </Alert>
                 ) : (
-                  <Field
-                    label="Checklist template"
-                    required
-                    error={fieldErrors.template}
-                    className="max-w-xl"
-                  >
-                    <Select
-                      value={templateId}
-                      onChange={(event) => {
-                        setTemplateId(event.target.value);
-                        clearFieldError("template");
-                      }}
-                      disabled={submitting}
+                  <div className="space-y-4">
+                    <Field
+                      label="Checklist template"
+                      required
+                      error={fieldErrors.template}
+                      className="max-w-xl"
                     >
-                      <option value="">Select a template</option>
-                      {templates.map((template) => (
-                        <option key={template.id} value={template.id}>
-                          {template.name} ({template.items.length}{" "}
-                          {template.items.length === 1 ? "item" : "items"})
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
+                      <Select
+                        value={templateId}
+                        onChange={(event) => {
+                          setTemplateId(event.target.value);
+                          clearFieldError("template");
+                        }}
+                        disabled={submitting}
+                      >
+                        <option value="">Select a template</option>
+                        {templates.map((template) => (
+                          <option key={template.id} value={template.id}>
+                            {template.name} ({template.items.length}{" "}
+                            {template.items.length === 1 ? "item" : "items"})
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+
+                    {selectedTemplate &&
+                    selectedTemplate.items.length > 0 ? (
+                      <div className="max-w-xl space-y-2">
+                        <p className="text-[13px] text-ink-600">
+                          {selectedTemplate.items.length}{" "}
+                          {selectedTemplate.items.length === 1
+                            ? "item"
+                            : "items"}{" "}
+                          in this template
+                        </p>
+                        <ul className="divide-y divide-ink-100 border-y border-ink-100">
+                          {selectedTemplate.items.map((item, index) => (
+                            <li
+                              key={item.id}
+                              className="flex items-baseline gap-3 py-2"
+                            >
+                              <span
+                                aria-hidden="true"
+                                className="w-4 shrink-0 text-right font-mono text-xs tabular-nums text-ink-500"
+                              >
+                                {index + 1}
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <p className="text-[13px] font-medium text-ink-900">
+                                  {item.label}
+                                </p>
+                                {item.description ? (
+                                  <p className="text-xs text-ink-600">
+                                    {item.description}
+                                  </p>
+                                ) : null}
+                              </div>
+                              {!item.required ? (
+                                <span className="shrink-0 text-xs text-ink-500">
+                                  Optional
+                                </span>
+                              ) : null}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+                  </div>
                 )
               ) : (
                 <div className="space-y-3">
@@ -447,16 +477,13 @@ export function RequestCreateView() {
                     </p>
                   ) : null}
 
-                  <ul className="space-y-3">
+                  <ul className="divide-y divide-ink-100 border-y border-ink-100">
                     {customItems.map((row, index) => (
-                      <li
-                        key={row.key}
-                        className="rounded-xl border border-ink-100 bg-ink-50/50 p-3 sm:p-4"
-                      >
+                      <li key={row.key} className="py-3">
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
                           <span
                             aria-hidden="true"
-                            className="mt-7 hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface text-xs font-semibold text-ink-600 sm:flex"
+                            className="hidden w-5 shrink-0 pt-7 text-right font-mono text-xs tabular-nums text-ink-500 sm:block"
                           >
                             {index + 1}
                           </span>
@@ -494,7 +521,7 @@ export function RequestCreateView() {
                             </Field>
                           </div>
                           <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end sm:justify-start sm:pt-7">
-                            <label className="inline-flex items-center gap-2 text-sm text-ink-700">
+                            <label className="inline-flex items-center gap-2 text-[13px] text-ink-700">
                               <input
                                 type="checkbox"
                                 checked={row.required}
@@ -529,8 +556,8 @@ export function RequestCreateView() {
                   </ul>
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </section>
 
           {submitError ? (
             <Alert tone="danger" title="Couldn't create request">
@@ -538,13 +565,13 @@ export function RequestCreateView() {
             </Alert>
           ) : null}
 
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
+          <div className="flex flex-col-reverse gap-3 border-t border-ink-200 pt-5 sm:flex-row sm:items-center">
             <Button type="submit" loading={submitting} disabled={submitting}>
               {submitting ? "Creating…" : "Create request"}
             </Button>
             <Link
               href="/requests"
-              className={buttonStyles({ variant: "outline", size: "md" })}
+              className={buttonStyles({ variant: "ghost", size: "md" })}
             >
               Cancel
             </Link>

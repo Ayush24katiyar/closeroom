@@ -10,7 +10,7 @@ export const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
       <div
         ref={ref}
         className={cn(
-          "rounded-2xl border border-ink-100 bg-surface text-ink-900 shadow-card",
+          "rounded-lg border border-ink-200 bg-surface text-ink-900",
           className,
         )}
         {...props}
@@ -26,7 +26,7 @@ export const CardHeader = forwardRef<
   return (
     <div
       ref={ref}
-      className={cn("flex flex-col gap-1.5 p-5 sm:p-6", className)}
+      className={cn("flex flex-col gap-1.5 p-4 sm:p-5", className)}
       {...props}
     />
   );
@@ -60,7 +60,7 @@ export const CardDescription = forwardRef<
   return (
     <p
       ref={ref}
-      className={cn("text-sm leading-relaxed text-ink-500", className)}
+      className={cn("text-sm leading-relaxed text-ink-600", className)}
       {...props}
     />
   );
@@ -74,7 +74,7 @@ export const CardContent = forwardRef<
     <div
       ref={ref}
       className={cn(
-        "p-5 sm:p-6 [&:not(:first-child)]:pt-0",
+        "p-4 sm:p-5 [&:not(:first-child)]:pt-0",
         className,
       )}
       {...props}
@@ -90,7 +90,7 @@ export const CardFooter = forwardRef<
     <div
       ref={ref}
       className={cn(
-        "flex flex-wrap items-center gap-3 border-t border-ink-100 px-5 py-4 sm:px-6",
+        "flex flex-wrap items-center gap-3 border-t border-ink-100 px-4 py-3 sm:px-5",
         className,
       )}
       {...props}

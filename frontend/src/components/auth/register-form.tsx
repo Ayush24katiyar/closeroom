@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { register } from "@/lib/api/auth";
@@ -43,12 +42,12 @@ export function RegisterForm() {
   }
 
   return (
-    <Card className="p-6 sm:p-8">
+    <div>
       <div className="space-y-1.5">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink-950 sm:text-3xl">
+        <h1 className="text-2xl font-semibold tracking-tight text-ink-950">
           Create your firm account
         </h1>
-        <p className="text-sm leading-relaxed text-ink-500">
+        <p className="text-sm leading-relaxed text-ink-600">
           Start collecting client documents in one calm, organized place.
         </p>
       </div>
@@ -59,7 +58,7 @@ export function RegisterForm() {
         </Alert>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+      <form onSubmit={handleSubmit} className="mt-7 space-y-5">
         <Field
           label="Firm name"
           hint="Clients see this name on their upload page."
@@ -119,12 +118,12 @@ export function RegisterForm() {
         </Button>
       </form>
 
-      <div className="mt-6 space-y-3 border-t border-ink-100 pt-5 text-sm">
-        <p className="text-ink-500">
+      <div className="mt-7 space-y-3 border-t border-ink-200 pt-5 text-[13px]">
+        <p className="text-ink-600">
           Already have an account?{" "}
           <Link
             href="/login"
-            className="font-medium text-brand-700 underline-offset-4 hover:text-brand-800 hover:underline"
+            className="font-medium text-brand-700 underline-offset-4 transition-colors hover:text-brand-800 hover:underline"
           >
             Log in
           </Link>
@@ -132,13 +131,13 @@ export function RegisterForm() {
         <p>
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-md py-0.5 font-medium text-ink-500 hover:text-ink-900"
+            className="inline-flex items-center gap-1.5 rounded-md py-0.5 font-medium text-ink-600 transition-colors hover:text-ink-950"
           >
             <span aria-hidden="true">←</span>
             Back to home
           </Link>
         </p>
       </div>
-    </Card>
+    </div>
   );
 }

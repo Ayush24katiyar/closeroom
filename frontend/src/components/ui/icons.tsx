@@ -191,6 +191,15 @@ export function IconArrowRight({ className }: IconProps) {
   );
 }
 
+export function IconArrowLeft({ className }: IconProps) {
+  return (
+    <Svg className={className}>
+      <path d="M19 12H5" />
+      <path d="M11 6l-6 6 6 6" />
+    </Svg>
+  );
+}
+
 export function IconMenu({ className }: IconProps) {
   return (
     <Svg className={className}>

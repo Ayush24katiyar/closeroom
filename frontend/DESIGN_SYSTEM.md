@@ -57,28 +57,43 @@ src/lib/          → Data & logic layer (API calls, auth, SEO, pure helpers)
 
 ---
 
+## Design principles — Ledger Paper
+
+Professional print/ledger feel for bookkeeping firms: dense, calm, and legible.
+
+- **Flat hairline surfaces.** Cards, tables, and panels are `bg-surface` with `border border-ink-200`; no drop shadows beyond the near-flat `shadow-card` hairline, no decorative gradients, no blur blobs.
+- **No pill clusters, no icon chips per metric.** Use plain figures with small mono labels; use `Badge` only for genuine state tags (compact rectangular tags, not pills). Status text uses `StatusLabel` / `StatusDot` without backgrounds.
+- **Sentence-case table headers and titles.** No uppercase body copy or tracked eyebrow headlines. Uppercase is reserved for mono metadata labels (e.g. `DescriptionList` `dt`, at most one small label per view).
+- **Monospace for meta.** Dates, IDs, amounts, tokens, URLs and micro-labels use `font-mono`; numeric values use `tabular-nums` or the `num` utility.
+- **Ink-black primary actions.** Primary buttons are `bg-ink-950 text-paper`; pine green (`brand-*`) is for links, focus, secondary actions, and status accents. Ochre (`accent-*`) is used sparingly.
+- **Minimal motion.** Transitions are `transition-colors duration-150` only; no scale/transform animations. All motion respects `prefers-reduced-motion`.
+- **Accessible by default.** Preserve semantic elements, `aria-*` wiring, focus-visible outlines (2px `brand-600`, offset 2), and `role="alert"`/`role="status"` behavior.
+
+---
+
 ## 2. Design tokens
 
 Tokens live in `src/app/globals.css` as Tailwind v4 `@theme` variables, so every color is a utility: `bg-paper`, `text-ink-900`, `bg-brand-600`, `border-ink-200`, `bg-brand-50`, `text-success`, `bg-success-soft`, `shadow-card`.
 
 | Group | Tokens | Notes |
 | --- | --- | --- |
-| Surfaces | `paper` `#faf9f6` (page bg), `surface` `#ffffff` (cards/inputs) | Warm off-white, no dark mode |
-| Ink | `ink-50` … `ink-950` (`ink-950` `#0d1b2a`) | Navy-slate text, borders (`ink-100`/`ink-200`), muted text (`ink-500`/`ink-600`) |
-| Brand | `brand-50` … `brand-900` (`brand-600` `#0e7a5f`, `brand-700` `#0b614d`) | Primary actions, links, active nav, focus ring |
-| Accent | `accent-50` … `accent-900` (`accent-500` `#d98e2b`) | Warm amber highlights only — sparingly |
-| Semantic | `success` / `success-soft`, `warning` / `warning-soft`, `danger` / `danger-soft`, `info` / `info-soft` | Status colors; use `*-soft` for backgrounds |
-| Elevation | `shadow-card` | Standard card shadow |
+| Surfaces | `paper` `#F7F4EC` (page bg), `surface` `#FFFDF8` (cards/inputs) | Warm ledger paper, no dark mode |
+| Ink | `ink-50` `#F2EEE5` … `ink-950` `#12110E`; 100 `#E9E4D8`, 200 `#DCD5C6` (hairlines), 300 `#C4BCAA`, 400 `#9A917E`, 500 `#6B6355`, 600 `#5B564B` (muted text), 700 `#403C35`, 800 `#2C2923`, 900 `#1C1A16` (primary text) | Warm graphite/stone scale |
+| Brand | `brand-50` `#E4EDE5` … `brand-900` `#0E2C20`; 200 `#B9D2C0`, 500 `#2A6C53`, 600 `#1F5A43` (pine), 700 `#174633` | Links, focus rings, secondary actions, status accents |
+| Accent | `accent-50` `#FBF4E4` … `accent-900` `#553818`; 500 `#B57F22` (ochre) | Used sparingly for highlights only |
+| Semantic | `success` `#2E6B4F` / `success-soft` `#E7F0E8`; `warning` `#8A5A12` / `warning-soft` `#F6EDDA`; `danger` `#A33A2B` / `danger-soft` `#F7E5E0`; `info` `#2F5D7C` / `info-soft` `#E5EDF3` | Status colors; use `*-soft` for backgrounds |
+| Elevation | `shadow-card` `0 1px 0 rgba(28,26,22,0.03)` (near-flat), `shadow-overlay` `0 8px 24px -12px rgba(18,17,14,0.28)` | Cards rely on hairline borders; overlay only for floating layers |
+| Radius | `--radius-sm` 4px, `md` 6px, `lg` 8px, `xl` 10px, `2xl` 12px, `3xl` 14px | Tighter scale; `rounded-full` only for dots and thin progress bars |
 
-Rules of thumb: page = `bg-paper text-ink-900`; cards = `bg-surface border border-ink-100 shadow-card`; primary action = `bg-brand-600 text-white hover:bg-brand-700`; muted copy = `text-ink-500`; never use raw Tailwind palette colors (`red-500`, `emerald-600`) for product UI.
+Rules of thumb: page = `bg-paper text-ink-900`; cards = `bg-surface border border-ink-200 rounded-lg`; primary action = `bg-ink-950 text-paper hover:bg-ink-800`; secondary action = `bg-brand-50 text-brand-800 border border-brand-200`; muted copy = `text-ink-600`; hairlines = `border-ink-100`/`border-ink-200`; never use raw Tailwind palette colors (`red-500`, `emerald-600`) for product UI.
 
 ### Fonts & base styles
 
-- **Sans (body/UI):** Inter → `font-sans` (default on `body`), CSS var `--font-inter` mapped to `--font-sans`.
-- **Display (serif):** Fraunces → `font-display`, CSS var `--font-fraunces` mapped to `--font-display`.
+- **Sans (body/UI):** IBM Plex Sans → `font-sans` (default on `body`), CSS var `--font-plex-sans` mapped to `--font-sans` and `--font-display`. Headings are all sans — no serif anywhere.
+- **Mono (meta/IDs/dates):** IBM Plex Mono → `font-mono`, CSS var `--font-plex-mono` mapped to `--font-mono`.
 - Both are loaded with `next/font/google` in `src/app/layout.tsx` (`display: swap`). Base CSS has a system fallback stack behind the var() so text stays readable if font variables are absent.
-- Base CSS (`@layer base`): antialiased text, smooth scrolling (disabled under `prefers-reduced-motion`), `:focus-visible` outline 2px `brand-600` with 2px offset, brand selection color, `text-wrap: balance` on `h1`–`h6`, `::placeholder` ink-400.
-- `h1` and `h2` use `font-display` automatically; `h3`–`h6` stay in the UI sans. Add `font-display` manually to display-style `h3`+ or marketing pull-quotes.
+- Base CSS (`@layer base`): antialiased text, smooth scrolling (disabled under `prefers-reduced-motion`), `:focus-visible` outline 2px `brand-600` with 2px offset, brand selection color (`brand-100` bg, `ink-950` text), `text-wrap: balance` on `h1`–`h6`, `::placeholder` ink-400. `h1`/`h2` use `var(--font-sans)` with `letter-spacing: -0.02em`.
+- Utility `num` = `font-variant-numeric: tabular-nums lining-nums` for aligned figures (Tailwind's `tabular-nums` also works).
 - Card/table/section titles are `h3` by default; keep heading levels sequential on each page.
 - **Skip link:** root layout renders a skip link pointing at `#main-content`. Every page must render `<main id="main-content">`.
 
@@ -86,7 +101,7 @@ Rules of thumb: page = `bg-paper text-ink-900`; cards = `bg-surface border borde
 
 ## 3. UI primitives (`src/components/ui/`)
 
-All are named exports, accept `className` (merged with `cn`), spread native props, use semantic HTML, and carry `"use client"` so they can be imported from Server or Client Components. `forwardRef` is used on every element-based primitive. Icons (`icons.tsx`) are plain server-safe SVG components.
+All are named exports, accept `className` (merged with `cn`), spread native props, use semantic HTML. Existing element-based primitives use `"use client"` + `forwardRef`. New layout/status primitives (`back-link`, `page-header`, `status`, `progress`, `description-list`, `loading-panel`) are server-safe and do not import domain code. Icons (`icons.tsx`) are plain server-safe SVG components.
 
 ### `button.tsx`
 
@@ -95,18 +110,18 @@ import { Button, buttonStyles } from "@/components/ui/button";
 ```
 
 - `<Button variant="primary" size="md" loading={false} fullWidth={false} />`
-- `variant`: `primary | secondary | outline | ghost | danger` (default `primary`)
-- `size`: `sm | md | lg` (default `md`)
+- `variant`: `primary` (ink-black `bg-ink-950 text-paper`), `secondary` (`bg-brand-50 text-brand-800 border-brand-200`), `outline` (`border-ink-300 bg-surface`), `ghost`, `danger` (`bg-danger text-white`) — default `primary`.
+- `size`: `sm` (h-8), `md` (h-9), `lg` (h-10) — default `md`. Radius `rounded-md`; transitions are `transition-colors duration-150` only.
 - `loading` shows a spinner, sets `disabled` and `aria-busy`; `type` defaults to `"button"`.
 - For links: `<Link href="/login" className={buttonStyles({ variant: "primary", size: "lg", fullWidth: true })}>`.
 
 ### Form controls
 
-- **`Input`** (`input.tsx`) — native `<input>`; `type` defaults to `text`; optional `invalid?: boolean` sets `aria-invalid` and danger border.
-- **`Textarea`** (`textarea.tsx`) — native `<textarea>`; `rows` defaults to `4`; optional `invalid`.
-- **`Select`** (`select.tsx`) — native `<select>` styled with a decorative chevron wrapper; pass `<option>` children; optional `invalid`.
-- **`Label`** (`label.tsx`) — `<label>`; `required` appends a decorative `*`.
-- **`Field`** (`field.tsx`) — label + hint + error wrapper; generates an id with `useId` when none is given and clones the single child control to wire `id`, `aria-describedby`, `aria-invalid` and `required`:
+- **`Input`** (`input.tsx`) — native `<input>`; `type` defaults to `text`; optional `invalid?: boolean` sets `aria-invalid` and danger border. `h-9 rounded-md border-ink-300 bg-surface shadow-none`, hover `border-ink-400`, focus `border-brand-500`.
+- **`Textarea`** (`textarea.tsx`) — native `<textarea>`; `rows` defaults to `4`; optional `invalid`. `py-2`, same flat border/focus treatment.
+- **`Select`** (`select.tsx`) — native `<select>` styled with a decorative chevron wrapper; pass `<option>` children; optional `invalid`. `h-9`.
+- **`Label`** (`label.tsx`) — `<label>`; `text-[13px] font-medium text-ink-700`, no uppercase; `required` appends a decorative `*`.
+- **`Field`** (`field.tsx`) — label + hint + error wrapper; generates an id with `useId` when none is given and clones the single child control to wire `id`, `aria-describedby`, `aria-invalid` and `required`. Hint `text-xs text-ink-500`; error `text-xs text-danger` with `role="alert"`:
 
 ```tsx
 <Field label="Email" hint="We'll send the magic link here." error={errors.email} required>
@@ -118,7 +133,7 @@ Props: `label`, `children` (one control), `id?`, `htmlFor?`, `hint?`, `error?`, 
 
 ### `card.tsx`
 
-`Card`, `CardHeader`, `CardTitle` (`as?: "h2" | "h3" | "h4"`, default `h3`), `CardDescription`, `CardContent`, `CardFooter`. Compose as:
+`Card`, `CardHeader`, `CardTitle` (`as?: "h2" | "h3" | "h4"`, default `h3`), `CardDescription`, `CardContent`, `CardFooter`. Flat: `rounded-lg border border-ink-200 bg-surface`, **no shadow**; paddings `p-4 sm:p-5`. `CardTitle` is `text-base font-semibold tracking-tight text-ink-950`; `CardDescription` is `text-sm text-ink-600`. Compose as:
 
 ```tsx
 <Card>
@@ -133,9 +148,11 @@ Props: `label`, `children` (one control), `id?`, `htmlFor?`, `hint?`, `error?`, 
 
 ### `badge.tsx`
 
-`<Badge tone="neutral" />`, `tone`: `neutral | brand | success | warning | danger | info` (default `neutral`). Renders a `<span>`.
+Compact rectangular tag (NOT a pill): `rounded-sm border px-1.5 py-0.5 text-[11px] leading-4 font-medium`. `<Badge tone="neutral" />`, `tone`: `neutral | brand | success | warning | danger | info` (default `neutral`), each a subtle soft bg + hairline border + tone text. Renders a `<span>`.
 
 ### `alert.tsx`
+
+Flat callout: `rounded-md` with `border-y border-r border-l-2` and tone left rule; `tone` sets the background (`bg-*-soft` tint), left rule (`border-l-info|success|warning|danger`), and icon color. Title is `font-semibold text-ink-950`; body copy is always `text-ink-800` (no tone-colored long copy).
 
 `<Alert tone="warning" title="Link expired">Ask the client to resend.</Alert>`
 `tone`: `info | success | warning | danger` (default `info`), optional `title`. `danger`/`warning` default to `role="alert"`, `info`/`success` to `role="status"`; override with `role`.
@@ -146,14 +163,14 @@ Props: `label`, `children` (one control), `id?`, `htmlFor?`, `hint?`, `error?`, 
 
 ### `empty-state.tsx`
 
-`<EmptyState icon={<IconClients />} title="No clients yet" description="..." action={<Button>Add client</Button>} />` — `title` is required; `icon`, `description`, `action` optional.
+`<EmptyState icon={<IconClients />} title="No clients yet" description="..." action={<Button>Add client</Button>} />` — `title` is required; `icon`, `description`, `action` optional. No circular icon chip: `icon` renders as a small muted inline glyph (`text-ink-400`, 20px) above the title; title `text-base font-semibold text-ink-950`, description `text-sm text-ink-600`. Keep padding modest (`px-4 py-8`).
 
 ### `table.tsx`
 
-`TableContainer` (overflow-x wrapper), `Table`, `THead`, `TBody`, `TR`, `TH` (defaults `scope="col"`), `TD`. Example:
+`TableContainer` (`rounded-lg border border-ink-200 bg-surface`, overflow-x wrapper), `Table`, `THead` (`border-b border-ink-200`), `TBody` (`divide-y divide-ink-100`, row hover `bg-ink-50/60`), `TR`, `TH` (`bg-ink-50/70 px-4 py-2.5 text-xs font-medium text-ink-600`, sentence case — no uppercase/tracking, defaults `scope="col"`), `TD` (`px-4 py-2.5 text-sm text-ink-800`). Example:
 
 ```tsx
-<TableContainer className="rounded-xl border border-ink-100 bg-surface">
+<TableContainer>
   <Table>
     <THead><TR><TH>Client</TH><TH>Status</TH></TR></THead>
     <TBody>
@@ -167,7 +184,78 @@ Props: `label`, `children` (one control), `id?`, `htmlFor?`, `hint?`, `error?`, 
 
 All take `IconProps = { className?: string }`, render a 24×24 `currentColor` stroked SVG with `aria-hidden="true"`, default 24px (size via `className="h-4 w-4"`).
 
-Available: `LogoMark`, `IconDashboard`, `IconClients`, `IconRequests`, `IconTemplates`, `IconAudit`, `IconLogout`, `IconPlus`, `IconSearch`, `IconUpload`, `IconCheck`, `IconAlert`, `IconInfo`, `IconClock`, `IconFile`, `IconArrowRight`, `IconMenu`, `IconClose`, `IconExternal`, `IconDownload`, `IconTrash`, `IconEdit`.
+Available: `LogoMark`, `IconDashboard`, `IconClients`, `IconRequests`, `IconTemplates`, `IconAudit`, `IconLogout`, `IconPlus`, `IconSearch`, `IconUpload`, `IconCheck`, `IconAlert`, `IconInfo`, `IconClock`, `IconFile`, `IconArrowRight`, `IconArrowLeft`, `IconMenu`, `IconClose`, `IconExternal`, `IconDownload`, `IconTrash`, `IconEdit`.
+
+### `back-link.tsx`
+
+```tsx
+import { BackLink } from "@/components/ui/back-link";
+<BackLink href="/clients">Clients</BackLink>
+```
+
+`href: string`, `children: ReactNode`, `className?: string`. Next `<Link>` inline-flex `gap-1.5 text-[13px] font-medium text-ink-600 hover:text-ink-950` with `<IconArrowLeft className="h-3.5 w-3.5" />`.
+
+### `page-header.tsx`
+
+```tsx
+import { PageHeader } from "@/components/ui/page-header";
+<PageHeader
+  title="Requests"
+  description="Everything waiting on clients this week."
+  backHref="/clients"
+  backLabel="Clients"
+  actions={<Button>New request</Button>}
+/>
+```
+
+Props: `title: string`, `description?: ReactNode`, `backHref?: string`, `backLabel?: string` (default `"Back"`), `actions?: ReactNode`, `className?: string`. Renders `<header>`: optional `BackLink` above; `<h1 className="text-2xl font-semibold tracking-tight text-ink-950 sm:text-[1.75rem]">` + description `mt-1 max-w-2xl text-sm text-ink-600` on the left; `actions` in a `flex shrink-0 items-center gap-2` row on the right.
+
+> `PageHeader` renders the page's single `<h1>` — use it at most once per page.
+
+### `status.tsx`
+
+```tsx
+import { StatusDot, StatusLabel } from "@/components/ui/status";
+<StatusLabel tone="warning">Missing bank statements</StatusLabel>
+```
+
+- `export type StatusTone = "neutral" | "brand" | "success" | "warning" | "danger" | "info"`
+- `StatusDot({ tone = "neutral", className? })` — `h-1.5 w-1.5 rounded-full`, `aria-hidden="true"`; colors `ink-400 | brand-600 | success | warning | danger | info`.
+- `StatusLabel({ tone = "neutral", children, className?, dot = true })` — inline-flex `gap-1.5 text-[13px] font-medium leading-5 whitespace-nowrap` with tone text color and optional dot. No pill backgrounds; use instead of `Badge` for status text.
+
+### `progress.tsx`
+
+```tsx
+import { ProgressBar } from "@/components/ui/progress";
+<ProgressBar value={62} label="Q3 close progress" tone="brand" size="sm" />
+```
+
+`ProgressBarProps`: `value: number` (clamped 0–100), `label?: string` (sets `aria-label`), `tone?: "brand" | "success" | "danger" | "ink"` (default `brand`), `size?: "sm" | "md"` (`h-1` / `h-1.5`, default `md`), `className?`. Wrapper `role="progressbar"` with `aria-valuemin/max/now` on `rounded-full bg-ink-100`; inner fill width `${clamped}%`, no animation. Pass `label` whenever the bar is not already labelled by adjacent visible text.
+
+### `description-list.tsx`
+
+```tsx
+import { DescriptionList } from "@/components/ui/description-list";
+<DescriptionList
+  columns={3}
+  items={[
+    { label: "Client", value: "Dana Whitfield" },
+    { label: "Due", value: "Nov 14, 2026", mono: true },
+    { label: "Request ID", value: "req_8f2a", mono: true },
+  ]}
+/>
+```
+
+`DescriptionItem = { label: string; value: ReactNode; mono?: boolean; className?: string }`; `DescriptionListProps = { items: DescriptionItem[]; columns?: 2 | 3 | 4; className?: string }` (default `4` → `sm:grid-cols-2 lg:grid-cols-4`). `<dl>` grid; `dt` is `font-mono text-[11px] tracking-wide text-ink-500 uppercase`; `dd` is `mt-1 text-sm leading-5 text-ink-900 break-words` (with `mono` → `font-mono text-[13px]`). Callers pass `"—"` themselves for empty values.
+
+### `loading-panel.tsx`
+
+```tsx
+import { LoadingPanel } from "@/components/ui/loading-panel";
+<LoadingPanel label="Loading requests…" />
+```
+
+`{ label = "Loading…", className? }`. `role="status"` flat panel `rounded-lg border border-ink-200 bg-surface px-6 py-14 text-sm text-ink-600` with `<Spinner size="sm" className="text-brand-600" />` + label. Use for route/section loading states instead of bespoke skeletons.
 
 ---
 

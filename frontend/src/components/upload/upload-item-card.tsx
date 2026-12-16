@@ -8,12 +8,12 @@ import type { PublicUploadItem, RequestItemStatus } from "@/lib/api/types";
 import { formatBytes, formatDateTime } from "@/lib/utils";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import type { BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { IconCheck, IconFile } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { StatusLabel } from "@/components/ui/status";
+import type { StatusTone } from "@/components/ui/status";
 
 const ACCEPT_ATTR = ".pdf,.png,.jpg,.jpeg,.webp,.csv,.xlsx,.docx,.txt";
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
@@ -31,7 +31,7 @@ const ALLOWED_EXTENSIONS = new Set([
 
 const STATUS_META: Record<
   RequestItemStatus,
-  { tone: BadgeTone; label: string }
+  { tone: StatusTone; label: string }
 > = {
   pending: { tone: "neutral", label: "Waiting for you" },
   uploaded: { tone: "info", label: "Uploaded — awaiting review" },
@@ -55,6 +55,8 @@ export interface UploadItemCardProps {
   canUpload: boolean;
   token: string;
   uploaderName: string;
+  /** Zero-based position in the checklist, used for the mono row index. */
+  index?: number;
   onUploaded: () => Promise<void> | void;
   onTokenGone: () => void;
 }
@@ -64,6 +66,7 @@ export function UploadItemCard({
   canUpload,
   token,
   uploaderName,
+  index,
   onUploaded,
   onTokenGone,
 }: UploadItemCardProps) {
@@ -136,128 +139,126 @@ export function UploadItemCard({
   }
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="gap-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-base leading-snug font-semibold tracking-tight text-ink-950">
-                {item.label}
-              </h3>
-              <Badge tone={item.required ? "brand" : "neutral"}>
-                {item.required ? "Required" : "Optional"}
-              </Badge>
-            </div>
-            {item.description ? (
-              <p className="text-sm leading-relaxed text-ink-500">
-                {item.description}
-              </p>
+    <section className="space-y-4 p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {index !== undefined ? (
+              <span className="font-mono text-xs text-ink-400 tabular-nums">
+                {String(index + 1).padStart(2, "0")}
+              </span>
             ) : null}
+            <h3 className="text-base leading-snug font-semibold tracking-tight text-ink-950">
+              {item.label}
+            </h3>
+            {item.required ? (
+              <Badge tone="brand">Required</Badge>
+            ) : (
+              <span className="text-xs text-ink-500">Optional</span>
+            )}
           </div>
-          <Badge tone={status.tone}>{status.label}</Badge>
+          {item.description ? (
+            <p className="text-[13px] leading-relaxed text-ink-600">
+              {item.description}
+            </p>
+          ) : null}
         </div>
-      </CardHeader>
+        <StatusLabel tone={status.tone} className="shrink-0">
+          {status.label}
+        </StatusLabel>
+      </div>
 
-      <CardContent className="space-y-5">
-        {item.status === "changes_requested" && item.review_note ? (
-          <Alert tone="warning" title="Your bookkeeper requested changes">
-            {item.review_note}
-          </Alert>
-        ) : null}
+      {item.status === "changes_requested" && item.review_note ? (
+        <Alert tone="warning" title="Your bookkeeper requested changes">
+          {item.review_note}
+        </Alert>
+      ) : null}
 
-        {item.uploads.length > 0 ? (
-          <div className="space-y-2">
-            <h4 className="text-xs font-semibold tracking-wide text-ink-500 uppercase">
-              Uploaded files
-            </h4>
-            <ul className="divide-y divide-ink-100 rounded-xl border border-ink-100 bg-paper">
-              {item.uploads.map((upload) => (
-                <li
-                  key={upload.id}
-                  className="flex items-start gap-3 px-3.5 py-3"
-                >
-                  <IconFile className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-ink-900">
-                      {upload.original_filename}
-                    </p>
+      {item.uploads.length > 0 ? (
+        <div className="space-y-2">
+          <h4 className="font-mono text-[11px] text-ink-500">Uploaded files</h4>
+          <ul className="divide-y divide-ink-100 border-y border-ink-100">
+            {item.uploads.map((upload) => (
+              <li key={upload.id} className="flex items-start gap-3 py-2.5">
+                <IconFile className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-ink-900">
+                    {upload.original_filename}
+                  </p>
+                  <p className="font-mono text-xs text-ink-500 tabular-nums">
+                    {formatBytes(upload.size_bytes)} ·{" "}
+                    {formatDateTime(upload.created_at)}
+                  </p>
+                  {upload.uploader_name ? (
                     <p className="text-xs text-ink-500">
-                      {formatBytes(upload.size_bytes)} ·{" "}
-                      {formatDateTime(upload.created_at)}
+                      Uploaded by {upload.uploader_name}
                     </p>
-                    {upload.uploader_name ? (
-                      <p className="text-xs text-ink-500">
-                        Uploaded by {upload.uploader_name}
-                      </p>
-                    ) : null}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
-        {item.status === "approved" ? (
-          <p className="flex items-start gap-2 text-sm leading-relaxed text-ink-600">
-            <IconCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
-            This document has been approved. No further action is needed.
-          </p>
-        ) : null}
+      {item.status === "approved" ? (
+        <p className="flex items-start gap-2 text-[13px] leading-relaxed text-ink-600">
+          <IconCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+          This document has been approved. No further action is needed.
+        </p>
+      ) : null}
 
-        {showForm ? (
-          <form
-            className="space-y-3 rounded-xl border border-ink-100 bg-paper/60 p-4"
-            onSubmit={handleSubmit}
-            noValidate
-          >
-            <div className="space-y-1.5">
-              <Label htmlFor={inputId}>Upload a file</Label>
-              <Input
-                ref={fileInputRef}
-                id={inputId}
-                type="file"
-                accept={ACCEPT_ATTR}
-                onChange={handleFileChange}
-                disabled={submitting}
-                aria-describedby={`${inputId}-hint`}
-              />
-              <p
-                id={`${inputId}-hint`}
-                className="text-xs leading-relaxed text-ink-500"
-              >
-                PDF, PNG, JPG, WEBP, CSV, XLSX, DOCX or TXT — up to 20 MB.
-              </p>
-            </div>
-
-            {selectedFile ? (
-              <p className="flex min-w-0 items-center gap-2 text-xs text-ink-600">
-                <IconFile className="h-4 w-4 shrink-0 text-ink-400" />
-                <span className="truncate font-medium">
-                  {selectedFile.name}
-                </span>
-                <span className="shrink-0 text-ink-400">
-                  · {formatBytes(selectedFile.size)}
-                </span>
-              </p>
-            ) : null}
-
-            {error ? (
-              <Alert tone="danger" title={error.title}>
-                {error.message}
-              </Alert>
-            ) : null}
-
-            <Button
-              type="submit"
-              size="lg"
-              loading={submitting}
-              className="w-full sm:w-auto"
+      {showForm ? (
+        <form
+          className="space-y-3 border-t border-ink-100 pt-4"
+          onSubmit={handleSubmit}
+          noValidate
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor={inputId}>Upload a file</Label>
+            <Input
+              ref={fileInputRef}
+              id={inputId}
+              type="file"
+              accept={ACCEPT_ATTR}
+              onChange={handleFileChange}
+              disabled={submitting}
+              aria-describedby={`${inputId}-hint`}
+            />
+            <p
+              id={`${inputId}-hint`}
+              className="text-xs leading-relaxed text-ink-500"
             >
-              Upload document
-            </Button>
-          </form>
-        ) : null}
-      </CardContent>
-    </Card>
+              PDF, PNG, JPG, WEBP, CSV, XLSX, DOCX or TXT — up to 20 MB.
+            </p>
+          </div>
+
+          {selectedFile ? (
+            <p className="flex min-w-0 items-center gap-2 text-xs text-ink-600">
+              <IconFile className="h-4 w-4 shrink-0 text-ink-400" />
+              <span className="truncate font-medium">{selectedFile.name}</span>
+              <span className="shrink-0 font-mono text-ink-400 tabular-nums">
+                · {formatBytes(selectedFile.size)}
+              </span>
+            </p>
+          ) : null}
+
+          {error ? (
+            <Alert tone="danger" title={error.title}>
+              {error.message}
+            </Alert>
+          ) : null}
+
+          <Button
+            type="submit"
+            size="lg"
+            loading={submitting}
+            className="w-full sm:w-auto"
+          >
+            Upload document
+          </Button>
+        </form>
+      ) : null}
+    </section>
   );
 }
