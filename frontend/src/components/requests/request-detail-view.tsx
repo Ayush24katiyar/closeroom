@@ -177,10 +177,12 @@ function RequestEditForm({
 }
 
 export function RequestDetailView() {
-  const router = useRouter();
   const params = useParams<{ id: string }>();
-  const id = params.id;
+  return <RequestDetail key={params.id} id={params.id} />;
+}
 
+function RequestDetail({ id }: { id: string }) {
+  const router = useRouter();
   const [request, setRequest] = useState<DocumentRequest | null>(null);
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [loading, setLoading] = useState(true);

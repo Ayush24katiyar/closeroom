@@ -22,7 +22,10 @@ type PortalStatus = "loading" | "loaded" | "invalid" | "expired" | "error";
 export function UploadPortal() {
   const params = useParams<{ token: string }>();
   const token = params?.token ?? "";
+  return <UploadPortalContent key={token} token={token} />;
+}
 
+function UploadPortalContent({ token }: { token: string }) {
   const [status, setStatus] = useState<PortalStatus>("loading");
   const [page, setPage] = useState<PublicUploadPage | null>(null);
   const [errorText, setErrorText] = useState("");

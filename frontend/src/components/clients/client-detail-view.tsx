@@ -24,7 +24,10 @@ import { formatDateTime } from "@/lib/utils";
 
 export function ClientDetailView() {
   const params = useParams<{ id: string }>();
-  const clientId = params.id;
+  return <ClientDetail key={params.id} clientId={params.id} />;
+}
+
+function ClientDetail({ clientId }: { clientId: string }) {
   const router = useRouter();
   const [client, setClient] = useState<Client | null>(null);
   const [loading, setLoading] = useState(true);

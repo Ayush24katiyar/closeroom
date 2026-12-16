@@ -30,7 +30,10 @@ import { formatDateTime } from "@/lib/utils";
 
 export function TemplateEditView() {
   const params = useParams<{ id: string }>();
-  const templateId = params.id;
+  return <TemplateEdit key={params.id} templateId={params.id} />;
+}
+
+function TemplateEdit({ templateId }: { templateId: string }) {
   const router = useRouter();
   const [template, setTemplate] = useState<Template | null>(null);
   const [loading, setLoading] = useState(true);

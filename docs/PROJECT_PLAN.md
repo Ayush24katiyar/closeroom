@@ -155,15 +155,15 @@ following `docs/API_CONTRACT.md` §3–§4 and only touching files it owns
 
 ## Phase 4 — Review
 
-- [ ] Adversarial review of the integrated diff against the contract and architecture
+- [x] Adversarial review of the integrated diff against the contract and architecture
       rules (layer boundaries: no SQL in routers/services; no commits in services).
-- [ ] Security pass: cross-firm isolation on every endpoint, token hashing/expiry/
+- [x] Security pass: cross-firm isolation on every endpoint, token hashing/expiry/
       revocation, password hashing, cookie flags, path traversal guard, upload type/size
       checks, no secrets in tracked files, no raw file paths exposed publicly.
-- [ ] State-machine pass: every 409 branch in the contract has a test; completion and
+- [x] State-machine pass: every 409 branch in the contract has a test; completion and
       reopening reschedule/cancel reminders correctly.
-- [ ] Data-integrity pass: FK cascade behaviour (delete draft request, delete template,
+- [x] Data-integrity pass: FK cascade behaviour (delete draft request, delete template,
       delete upload), audit coverage for all listed actions.
-- [ ] Full test suite + fresh-database migration check (`alembic upgrade head` on an
+- [x] Full test suite + fresh-database migration check (`alembic upgrade head` on an
       empty database, e.g. a scratch DB) passes.
-- [ ] Fix findings, re-run checks, summarize changes and any remaining issues.
+- [x] Fix findings, re-run checks, summarize changes and any remaining issues.
