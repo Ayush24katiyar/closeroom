@@ -174,6 +174,8 @@ parentheses = Phase 2 feature builder responsible (see `docs/ARCHITECTURE.md`).
 |---|---|---|---|
 | GET | `/health` | no | `200 {"status": "ok"}` |
 
+The same health check is also served at the API root `GET /health` (outside `/api/v1`, for probes).
+
 ### 3.2 Auth (builder A — router prefix `/auth`)
 
 | Method | Path | Auth | Request | Success | Errors |

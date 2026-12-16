@@ -15,6 +15,10 @@ from app.core.errors import (
 API_PREFIX = "/api/v1"
 
 
+async def root_health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
 def _cors_origins() -> list[str]:
     origins = [settings.frontend_url.rstrip("/"), "http://127.0.0.1:3000"]
     return list(dict.fromkeys(origin for origin in origins if origin))
@@ -35,6 +39,7 @@ def create_app() -> FastAPI:
     app.add_exception_handler(RequestValidationError, validation_error_handler)
 
     app.include_router(api_router, prefix=API_PREFIX)
+    app.add_api_route("/health", root_health, methods=["GET"], include_in_schema=False)
     return app
 
 
