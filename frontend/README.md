@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CloseRoom Frontend
 
-## Getting Started
+Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS v4 frontend for
+CloseRoom. See the [root README](../README.md) for full project setup and the backend,
+and [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) for tokens, UI primitives and the 3-layer
+conventions.
 
-First, run the development server:
+## Setup
 
-```bash
+```powershell
+cd frontend
+npm install
+copy .env.example .env.local   # NEXT_PUBLIC_API_URL, NEXT_PUBLIC_SITE_URL
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000`. The backend must be running at
+`http://localhost:8000` (see root README).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```powershell
+npm run dev      # development server
+npm run lint     # ESLint
+npx tsc --noEmit # type-check
+npm run build    # production build
+npm run start    # serve the production build
+```
 
-## Learn More
+## Layout
 
-To learn more about Next.js, take a look at the following resources:
+- `src/app/` — routes: `(marketing)` public site + blog, `(auth)` login/register,
+  `(app)` dashboard/clients/templates/requests/audit, `upload/[token]` public portal,
+  plus `robots.ts`, `sitemap.ts`, `manifest.ts`, `llms.txt`, `opengraph-image.tsx`.
+- `src/components/` — presentational and interactive UI grouped by domain.
+- `src/lib/` — typed API clients (`lib/api/*` on `apiFetch`, credentials included),
+  auth/session helpers, SEO metadata/schema, utilities.
+- `src/content/` — blog content.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Components never call `fetch` directly; all API access goes through `src/lib/api/`.

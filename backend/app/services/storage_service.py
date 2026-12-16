@@ -63,12 +63,16 @@ async def store_upload(
     Raises UnsupportedFileTypeError / FileTooLargeError before anything is written.
     """
     del request_id, item_id  # not part of the on-disk layout
-    original_filename = Path((file.filename or "").replace("\\", "/")).name.strip() or "upload"
+    original_filename = Path((file.filename or "").replace("\\", "/")).name.strip()
     extension = Path(original_filename).suffix.lower().lstrip(".")
     if not extension or extension not in _allowed_extensions():
         raise UnsupportedFileTypeError(
             f"Files of type '.{extension or 'unknown'}' are not allowed."
         )
+    sanitized_name = (
+        original_filename.replace('"', "").replace("\r", "").replace("\n", "").strip()
+    )
+    original_filename = sanitized_name or f"upload.{extension}"
 
     data = await file.read(settings.max_upload_bytes + 1)
     if len(data) > settings.max_upload_bytes:

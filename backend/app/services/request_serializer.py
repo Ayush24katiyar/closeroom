@@ -29,6 +29,16 @@ def compute_progress(items: Iterable[RequestItem]) -> RequestProgress:
     )
 
 
+def order_items(items: Iterable[RequestItem]) -> list[RequestItem]:
+    """Items in contract order: ``position`` asc, then ``id`` asc."""
+    return sorted(items, key=lambda item: (item.position, item.id))
+
+
+def order_uploads(uploads: Iterable) -> list:
+    """Uploads in contract order: ``created_at`` asc, then ``id`` asc."""
+    return sorted(uploads, key=lambda upload: (upload.created_at, upload.id))
+
+
 def serialize_item(item: RequestItem) -> RequestItemOut:
     """``item.uploads`` must be loaded."""
     return RequestItemOut(
@@ -41,7 +51,7 @@ def serialize_item(item: RequestItem) -> RequestItemOut:
         review_note=item.review_note,
         uploaded_at=item.uploaded_at,
         approved_at=item.approved_at,
-        uploads=[UploadOut.model_validate(upload) for upload in item.uploads],
+        uploads=[UploadOut.model_validate(upload) for upload in order_uploads(item.uploads)],
     )
 
 
@@ -56,7 +66,7 @@ def serialize_request(
     ``request.items`` with each item's ``uploads`` loaded is required unless ``items`` is
     passed explicitly; ``client_name`` is taken from ``request.client.name`` when omitted.
     """
-    item_list = list(request.items if items is None else items)
+    item_list = order_items(request.items if items is None else items)
     if client_name is None:
         client_name = request.client.name
     return RequestOut(

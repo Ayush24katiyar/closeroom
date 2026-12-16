@@ -64,79 +64,79 @@ following `docs/API_CONTRACT.md` §3–§4 and only touching files it owns
 `http://localhost:8000/api/v1` with credentials enabled.
 
 ### Builder A — Auth & firm
-- [ ] `POST /auth/register` (firm + owner user, global unique lowercase email, 409 on
+- [x] `POST /auth/register` (firm + owner user, global unique lowercase email, 409 on
       duplicate), `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`.
-- [ ] Cookie set/clear via `set_auth_cookie` / `clear_auth_cookie`; bearer also works
+- [x] Cookie set/clear via `set_auth_cookie` / `clear_auth_cookie`; bearer also works
       via `get_current_auth`.
-- [ ] Audit `user.registered`.
-- [ ] Tests: register → me (cookie), login wrong password → 401, duplicate email → 409,
+- [x] Audit `user.registered`.
+- [x] Tests: register → me (cookie), login wrong password → 401, duplicate email → 409,
       logout clears cookie, bearer auth, cross-firm isolation for `/auth/me`.
 
 ### Builder B — Clients & templates
-- [ ] `/clients` CRUD + list/filter/search/paginate; archive/restore via PATCH status;
+- [x] `/clients` CRUD + list/filter/search/paginate; archive/restore via PATCH status;
       delete blocked (409) when the client has requests.
-- [ ] `/templates` CRUD + list (archive filter) + archive/restore + replace items on
+- [x] `/templates` CRUD + list (archive filter) + archive/restore + replace items on
       PATCH; position = array index.
-- [ ] Audit actions for clients and templates per contract.
-- [ ] Tests: CRUD, unique names/emails, tenant isolation (other firm → 404), validation
+- [x] Audit actions for clients and templates per contract.
+- [x] Tests: CRUD, unique names/emails, tenant isolation (other firm → 404), validation
       errors, audit rows written, item ordering/replacement.
 
 ### Builder C — Requests & reminders
-- [ ] `/requests` list (filters), create (from items or template), get, patch (due-date
+- [x] `/requests` list (filters), create (from items or template), get, patch (due-date
       changes reschedule reminders), delete (draft only, cleans stored files).
-- [ ] `POST /requests/{id}/send`: status transition, revoke old + issue new token,
+- [x] `POST /requests/{id}/send`: status transition, revoke old + issue new token,
       magic-link email queued, reminders scheduled, audit `request.sent`.
-- [ ] Approve / request-changes item endpoints incl. completion, reopening, reminder
+- [x] Approve / request-changes item endpoints incl. completion, reopening, reminder
       rescheduling, audits.
-- [ ] `POST /requests/{id}/reminders` (manual) and `GET /requests/{id}/reminders`.
-- [ ] Tests: full lifecycle with unique rows, send validation errors (no items, no
+- [x] `POST /requests/{id}/reminders` (manual) and `GET /requests/{id}/reminders`.
+- [x] Tests: full lifecycle with unique rows, send validation errors (no items, no
       contact email), 409 transitions, token revocation on re-send, reminder rows and
       outbox rows, cross-firm 404.
 
 ### Builder D — Public uploads & uploads review
-- [ ] `GET /public/{token}` page payload, `last_used_at` update, 404/410 mapping.
-- [ ] `POST /public/{token}/items/{item_id}/uploads` multipart upload: store → row →
+- [x] `GET /public/{token}` page payload, `last_used_at` update, 404/410 mapping.
+- [x] `POST /public/{token}/items/{item_id}/uploads` multipart upload: store → row →
       item/request status updates → audit `upload.created` (actor client); 415/413 leave
       nothing persisted; approved item → 409; complete/cancelled request → 409.
-- [ ] `GET /uploads/{id}/download` (attachment, nosniff) and `DELETE /uploads/{id}`
+- [x] `GET /uploads/{id}/download` (attachment, nosniff) and `DELETE /uploads/{id}`
       (state guards, file removal, item revert to pending, audit).
-- [ ] Tests: full client upload flow using `api_client` and a tmp upload dir, wrong
+- [x] Tests: full client upload flow using `api_client` and a tmp upload dir, wrong
       token/expired/revoked, wrong item, bad extension, oversized, cross-firm download
       404, delete rules.
 
 ### Builder E — Dashboard, audit & jobs
-- [ ] `GET /dashboard/summary` with exact totals/blockers definitions, ordering,
+- [x] `GET /dashboard/summary` with exact totals/blockers definitions, ordering,
       `days_overdue`, `completion_pct`, single-pass / no N+1 queries; cross-firm
       isolation.
-- [ ] `GET /audit` with filters and pagination.
-- [ ] `app/jobs/process_reminders.py`: async CLI entrypoint that opens a session, calls
+- [x] `GET /audit` with filters and pagination.
+- [x] `app/jobs/process_reminders.py`: async CLI entrypoint that opens a session, calls
       `process_due_reminders`, commits, prints `{sent, cancelled}` summary; exits non-zero
       on failure.
-- [ ] Tests: dashboard metrics against crafted rows (overdue, no due date, partially
+- [x] Tests: dashboard metrics against crafted rows (overdue, no due date, partially
       approved, other firm excluded); audit filtering; job sends/cancels reminders and
       writes outbox + audit rows.
 
 ### Phase 2 exit criteria (all builders)
-- [ ] Own router(s) replaced; no placeholder docstrings left in owned files.
-- [ ] Only owned files touched (foundation files unchanged) — report needed shared
+- [x] Own router(s) replaced; no placeholder docstrings left in owned files.
+- [x] Only owned files touched (foundation files unchanged) — report needed shared
       changes instead of editing them.
-- [ ] `uv run pytest -q` passes from `backend/` (own tests + foundation tests).
-- [ ] Contract matches implementation (paths, status codes, error codes, enums, fields).
-- [ ] No commits with secrets or test artifacts (`backend/.env`, `backend/storage/`,
+- [x] `uv run pytest -q` passes from `backend/` (own tests + foundation tests).
+- [x] Contract matches implementation (paths, status codes, error codes, enums, fields).
+- [x] No commits with secrets or test artifacts (`backend/.env`, `backend/storage/`,
       test uploads are gitignored).
 
 ---
 
 ## Phase 3 — Integration
 
-- [ ] Backend: run `uv run pytest -q`; check `app.routes` expose every endpoint in
+- [x] Backend: run `uv run pytest -q`; check `app.routes` expose every endpoint in
       `docs/API_CONTRACT.md`; resolve any builder-reported shared-file issues;
       add/fix migrations only if needed (new revision, `alembic upgrade head`).
-- [ ] Start the backend: `uv run fastapi dev --port 8000` (from `backend/`) against
+- [x] Start the backend: `uv run fastapi dev --port 8000` (from `backend/`) against
       `closeroom-db` on 5434; confirm CORS + cookies with the frontend origin.
-- [ ] Frontend: point at the contract base URL; `/upload/[token]` page for magic links;
+- [x] Frontend: point at the contract base URL; `/upload/[token]` page for magic links;
       auth pages; clients, templates, requests, dashboard, audit views.
-- [ ] Smoke flow end-to-end (browser or HTTP):
+- [x] Smoke flow end-to-end (browser or HTTP):
       1. register firm + owner, 2. create client with contact email, 3. create template
       with items, 4. create request from template with due date, 5. send request (check
       outbox email has `/upload/{token}`), 6. open public page, upload a file,
@@ -144,12 +144,12 @@ following `docs/API_CONTRACT.md` §3–§4 and only touching files it owns
       8. request becomes `complete`, 9. dashboard totals/blockers reflect state,
       10. audit log lists the actions, 11. manual reminder + reminder job produce outbox
       rows.
-- [ ] Reminder job run manually (`uv run python -m app.jobs.process_reminders`) with a
+- [x] Reminder job run manually (`uv run python -m app.jobs.process_reminders`) with a
       due reminder; verify statuses and audit.
-- [ ] Verify error rendering (401, 404, 409, 410, 413, 415, 422) and cross-firm 404s.
-- [ ] Finalize `README.md` (setup, env, run backend + frontend + DB, tests, demo
+- [x] Verify error rendering (401, 404, 409, 410, 413, 415, 422) and cross-firm 404s.
+- [x] Finalize `README.md` (setup, env, run backend + frontend + DB, tests, demo
       credentials if any), `docker compose config` sanity, `.env.example` complete.
-- [ ] No stray files (`backend/storage/` test artifacts, `__pycache__`, temp scripts).
+- [x] No stray files (`backend/storage/` test artifacts, `__pycache__`, temp scripts).
 
 ---
 
