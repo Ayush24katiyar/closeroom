@@ -20,6 +20,21 @@ const SHOW_AT_TOP_PX = 72;
 const HIDE_PAST_PX = 90;
 const SCROLL_THRESHOLD_PX = 6;
 
+const SUPPRESS_MS = 4000;
+const SUPPRESS_CAP_MS = 6000;
+
+function armSuppression(
+  untilRef: { current: number },
+  capRef: { current: number },
+  ms: number,
+) {
+  const now = performance.now();
+  if (capRef.current <= now) {
+    capRef.current = now + Math.max(ms, SUPPRESS_CAP_MS);
+  }
+  untilRef.current = Math.min(Math.max(untilRef.current, now + ms), capRef.current);
+}
+
 export function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -29,6 +44,7 @@ export function SiteHeader() {
   // Anchor/navigation jumps (including smooth-scrolled hash landings) must not
   // be mistaken for a user scrolling down and hiding the bar.
   const suppressHideUntilRef = useRef(0);
+  const suppressCapRef = useRef(0);
 
   // Close the sheet and re-show the bar whenever the route changes.
   const [renderedPathname, setRenderedPathname] = useState(pathname);
@@ -41,7 +57,7 @@ export function SiteHeader() {
   // Render-phase logic above already re-shows the bar on route change; this
   // only arms the suppression window (refs are not written during render).
   useEffect(() => {
-    suppressHideUntilRef.current = performance.now() + 1200;
+    armSuppression(suppressHideUntilRef, suppressCapRef, SUPPRESS_MS);
   }, [pathname]);
 
   useEffect(() => {
@@ -134,17 +150,52 @@ export function SiteHeader() {
     let showRafId = 0;
 
     if (window.location.hash) {
-      suppressHideUntilRef.current = performance.now() + 1200;
+      armSuppression(suppressHideUntilRef, suppressCapRef, 1500);
       showRafId = window.requestAnimationFrame(() => setHidden(false));
     }
 
     function update() {
       ticking = false;
       const y = Math.max(0, window.scrollY);
+      const now = performance.now();
 
-      if (performance.now() < suppressHideUntilRef.current) {
+      if (now < suppressHideUntilRef.current) {
         lastY = y;
         setHidden(false);
+        const id = (() => {
+          try {
+            return decodeURIComponent(window.location.hash.slice(1));
+          } catch {
+            return "";
+          }
+        })();
+        const target = id ? document.getElementById(id) : null;
+        if (!target) {
+          suppressHideUntilRef.current = 0;
+          suppressCapRef.current = 0;
+          return;
+        }
+        const top = target.getBoundingClientRect().top;
+        if (Math.abs(top - 96) <= 4) {
+          // Landed on the hash target (scroll-padding-top: 6rem = 96px):
+          // hand control back to normal hide/show for the next scroll.
+          suppressHideUntilRef.current = 0;
+          suppressCapRef.current = 0;
+        } else if (
+          top > 96 &&
+          y + window.innerHeight >= document.documentElement.scrollHeight - 2
+        ) {
+          // Target can't reach the 96px line: bottom of page reached.
+          suppressHideUntilRef.current = 0;
+          suppressCapRef.current = 0;
+        } else {
+          // Still travelling to the target: keep the bar revealed even if the
+          // smooth scroll stalls for a moment, up to the hard cap.
+          suppressHideUntilRef.current = Math.min(
+            Math.max(suppressHideUntilRef.current, now + 2200),
+            suppressCapRef.current,
+          );
+        }
         return;
       }
 
@@ -186,12 +237,42 @@ export function SiteHeader() {
 
   useEffect(() => {
     function handleHashChange() {
-      suppressHideUntilRef.current = performance.now() + 1200;
+      armSuppression(suppressHideUntilRef, suppressCapRef, SUPPRESS_MS);
       setHidden(false);
     }
 
     window.addEventListener("hashchange", handleHashChange);
     return () => window.removeEventListener("hashchange", handleHashChange);
+  }, []);
+
+  // Arm suppression as soon as a hash link is clicked so late smooth-scroll
+  // events after the navigation are not mistaken for a user scrolling down.
+  useEffect(() => {
+    function handleClick(event: MouseEvent) {
+      if (
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey ||
+        event.defaultPrevented
+      ) {
+        return;
+      }
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest<HTMLAnchorElement>("a[href]");
+      if (!anchor) return;
+      if (anchor.hasAttribute("download")) return;
+      const targetAttr = anchor.getAttribute("target");
+      if (targetAttr && targetAttr !== "_self") return;
+      const url = new URL(anchor.href, window.location.href);
+      if (url.origin !== window.location.origin || !url.hash) return;
+      armSuppression(suppressHideUntilRef, suppressCapRef, SUPPRESS_MS);
+    }
+
+    document.addEventListener("click", handleClick, true);
+    return () => document.removeEventListener("click", handleClick, true);
   }, []);
 
   const closeMenu = () => setOpen(false);
@@ -219,10 +300,41 @@ export function SiteHeader() {
           hidden ? "-translate-y-full" : "translate-y-0",
         )}
       >
-        <div className="hidden h-8 border-b border-ink-100 bg-ink-50 sm:block">
-          <div className="mx-auto flex h-full w-full max-w-6xl items-center justify-between gap-6 px-6 font-mono text-[11px] tracking-wide text-ink-500">
-            <p>Client document portal for bookkeeping firms</p>
-            <p>Flat pricing from $29/mo</p>
+        <div className="h-8 bg-ink-950">
+          <div className="mx-auto flex h-8 w-full max-w-6xl items-center justify-center gap-6 px-6 sm:justify-between">
+            <p className="hidden font-mono text-[11px] tracking-wide text-ink-300 sm:block">
+              Client document portal for bookkeeping firms
+            </p>
+            <Link
+              href="/pricing"
+              className="group relative flex h-8 shrink-0 items-center gap-2.5 bg-accent-100 pr-3 pl-4 text-ink-950 transition-colors duration-150 hover:bg-accent-200 focus-visible:outline-accent-300"
+              aria-label="Flat per-firm pricing from $29/mo — see pricing"
+            >
+              <span
+                aria-hidden="true"
+                className="absolute top-1/2 -left-[5px] h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-ink-950"
+              />
+              <span className="font-mono text-[10px] font-medium tracking-[0.16em] whitespace-nowrap text-ink-600 uppercase">
+                Flat per firm
+              </span>
+              <span
+                aria-hidden="true"
+                className="h-3.5 w-px border-l border-dashed border-ink-400"
+              />
+              <span className="flex items-baseline whitespace-nowrap font-mono text-[11px] text-ink-600">
+                from
+                <span className="mx-0.5 text-[12px] font-semibold text-ink-950">
+                  $29
+                </span>
+                /mo
+              </span>
+              <span
+                aria-hidden="true"
+                className="text-[12px] transition-transform duration-150 group-hover:translate-x-0.5"
+              >
+                →
+              </span>
+            </Link>
           </div>
         </div>
 
@@ -310,12 +422,12 @@ export function SiteHeader() {
         </div>
       </header>
 
-      {/* Sheet starts below the bar: 60px alone, 60px + 32px strip from sm up. */}
+      {/* Sheet starts below the header at every width: 32px rail + 60px bar. */}
       {open ? (
         <div
           id="mobile-menu"
           tabIndex={-1}
-          className="fixed inset-x-0 top-[60px] bottom-0 z-50 overflow-y-auto overscroll-contain border-t border-ink-200 bg-paper sm:top-[92px] md:hidden"
+          className="fixed inset-x-0 top-[92px] bottom-0 z-50 overflow-y-auto overscroll-contain border-t border-ink-200 bg-paper md:hidden"
         >
           <nav
             aria-label="Mobile"

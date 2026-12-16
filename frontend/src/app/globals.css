@@ -140,6 +140,10 @@
     outline-offset: 2px;
   }
 
+  .on-dark :focus-visible {
+    outline-color: var(--color-accent-300);
+  }
+
   ::placeholder {
     color: var(--color-ink-400);
     opacity: 1;
@@ -164,4 +168,19 @@
 /* Ledger figures: tabular, lining numerals for amounts and counts. */
 @utility num {
   font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Closing plate motion — only animates when the visitor allows motion. */
+@keyframes fp-drift { from { transform: translateX(-18px); } to { transform: translateX(18px); } }
+@keyframes fp-bob { from { transform: translateY(-4px); } to { transform: translateY(5px); } }
+@keyframes fp-halo { 0%, 100% { opacity: .72; } 50% { opacity: 1; } }
+@keyframes fp-twinkle { 0%, 100% { opacity: .25; } 50% { opacity: .85; } }
+@keyframes fp-trail { to { stroke-dashoffset: -90; } }
+@media (prefers-reduced-motion: no-preference) {
+  .fp-drift-slow { animation: fp-drift 56s ease-in-out infinite alternate; }
+  .fp-drift-slower { animation: fp-drift 84s ease-in-out infinite alternate-reverse; }
+  .fp-bob { animation: fp-bob 7s ease-in-out infinite alternate; }
+  .fp-halo { animation: fp-halo 9s ease-in-out infinite; }
+  .fp-twinkle { animation: fp-twinkle 5s ease-in-out infinite; }
+  .fp-trail { animation: fp-trail 16s linear infinite; }
 }
