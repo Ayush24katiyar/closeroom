@@ -185,11 +185,17 @@ API_BASE // `${API_URL}/api/v1`
 `apiFetch<T>(path, options?)` — browser/client-component helper:
 
 - `path` is relative to `API_BASE` (leading `/` optional); absolute `http(s)://` URLs are left as-is.
-- Options: `method` (default `GET`), `body` (JSON, auto stringified + `Content-Type: application/json`), `formData` (multipart; no Content-Type set), `query` (`Record<string, string | number | boolean | undefined | null>`; `undefined`, `null`, `""` are skipped), `signal`, `headers`.
+- Options: `method` (default `GET`), `body` (JSON, auto stringified + `Content-Type: application/json`), `formData` (multipart; no Content-Type set), `query` (`Record<string, string | number | boolean | undefined | null>`; `undefined`, `null`, `""` are skipped), `signal`, `headers`, `responseType` (`"json"` default, `"blob"`, or `"response"`).
 - Always sends `Accept: application/json` and `credentials: "include"` (cookie session `closeroom_session`).
-- `204/205` and empty bodies resolve to `undefined as T`.
-- Non-2xx responses throw `ApiError` parsed from `{ detail, code, errors }` (FastAPI `detail` strings and validation arrays are both turned into a readable message).
+- `responseType`: `"json"` parses the body as JSON; `"blob"` resolves to a `Blob` for binary downloads (empty body / `204`/`205` → `undefined`); `"response"` resolves to the raw `Response` so the caller can read the body/headers itself.
+- `204/205` and empty bodies resolve to `undefined as T` (except `responseType: "response"`, which returns the raw `Response`).
+- Non-2xx responses throw `ApiError` in every `responseType` mode, parsed from `{ detail, code, errors }`. Message priority: parsed `errors` (FastAPI validation specifics) → `detail` (string or validation array) → `message` → generic status fallback. `code` comes from `code` or `http_<status>`, and `details` holds the parsed error body.
 - Network failures throw `ApiError` with `status: 0`, `code: "network_error"`. Abort errors are rethrown unchanged.
+
+```ts
+const blob = await apiFetch<Blob>(`/uploads/${id}/download`, { responseType: "blob" });
+const url = URL.createObjectURL(blob);
+```
 
 ```ts
 export class ApiError extends Error {

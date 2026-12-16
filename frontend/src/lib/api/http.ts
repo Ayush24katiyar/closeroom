@@ -30,6 +30,11 @@ export interface ApiFetchOptions {
   formData?: FormData;
   signal?: AbortSignal;
   headers?: Record<string, string>;
+  /**
+   * How a 2xx body is decoded: "json" (default), "blob" (binary downloads),
+   * or "response" (raw Response; caller handles body/headers).
+   */
+  responseType?: "json" | "blob" | "response";
 }
 
 function buildUrl(path: string, query?: Record<string, QueryValue>): string {
@@ -134,7 +139,9 @@ function errorFromResponse(
         ? record.message.trim()
         : null;
 
-    message = detailMessage ?? plainMessage ?? errorsMessage ?? message;
+    // FastAPI validation errors put a generic string in `detail` and the
+    // useful field messages in `errors`, so prefer `errors` when present.
+    message = errorsMessage ?? detailMessage ?? plainMessage ?? message;
   } else if (typeof data === "string" && data.trim() && data.length <= 300) {
     message = data.trim();
   } else if (!data && rawText.trim() && rawText.trim().length <= 300) {
@@ -154,11 +161,19 @@ const NETWORK_ERROR_MESSAGE =
  * `credentials: "include"` from the browser. Never call `fetch` directly from
  * components — wrap endpoints in `src/lib/api/<domain>.ts` using this helper.
  */
-export async function apiFetch<T>(
+export async function apiFetch<T = unknown>(
   path: string,
   options: ApiFetchOptions = {},
 ): Promise<T> {
-  const { method = "GET", body, query, formData, signal, headers } = options;
+  const {
+    method = "GET",
+    body,
+    query,
+    formData,
+    signal,
+    headers,
+    responseType = "json",
+  } = options;
   const url = buildUrl(path, query);
 
   const requestHeaders = new Headers(headers);
@@ -194,8 +209,30 @@ export async function apiFetch<T>(
     throw new ApiError(0, "network_error", NETWORK_ERROR_MESSAGE);
   }
 
+  if (!response.ok) {
+    const rawText = await response.text();
+    let data: unknown = undefined;
+    if (rawText) {
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        data = undefined;
+      }
+    }
+    throw errorFromResponse(response.status, data, rawText);
+  }
+
+  if (responseType === "response") {
+    return response as T;
+  }
+
   if (response.status === 204 || response.status === 205) {
     return undefined as T;
+  }
+
+  if (responseType === "blob") {
+    const blob = await response.blob();
+    return (blob.size > 0 ? blob : undefined) as T;
   }
 
   const rawText = await response.text();
@@ -206,10 +243,6 @@ export async function apiFetch<T>(
     } catch {
       data = undefined;
     }
-  }
-
-  if (!response.ok) {
-    throw errorFromResponse(response.status, data, rawText);
   }
 
   if (rawText && data === undefined) {
