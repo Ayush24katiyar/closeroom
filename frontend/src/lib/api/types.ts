@@ -12,6 +12,9 @@ export interface User {
   full_name: string;
   role: string;
   firm_id: string;
+  email_verified: boolean;
+  has_password: boolean;
+  google_connected: boolean;
 }
 
 export interface Firm {

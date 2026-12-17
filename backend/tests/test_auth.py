@@ -1,5 +1,6 @@
 """Auth tests: register, login, logout, /me (cookie + bearer) and validation."""
 
+import re
 import uuid
 
 from sqlalchemy import func, select
@@ -7,8 +8,10 @@ from sqlalchemy import func, select
 from app.core.config import settings
 from app.core.security import verify_password
 from app.models.audit import AuditLog
+from app.models.email import EmailOutbox
 from app.models.firm import Firm
 from app.models.user import User
+from app.models.verification import VerificationCode
 
 
 def _unique_email(prefix: str = "owner") -> str:
@@ -48,12 +51,24 @@ async def test_register_creates_firm_user_and_audit(api_client, db_session):
     assert response.status_code == 201
     body = response.json()
     assert set(body) == {"user", "firm"}
-    assert set(body["user"]) == {"id", "email", "full_name", "role", "firm_id"}
+    assert set(body["user"]) == {
+        "id",
+        "email",
+        "full_name",
+        "role",
+        "firm_id",
+        "email_verified",
+        "has_password",
+        "google_connected",
+    }
     assert set(body["firm"]) == {"id", "name"}
     assert body["user"]["email"] == raw_email.lower()
     assert body["user"]["full_name"] == "Dana Whitfield"
     assert body["user"]["role"] == "owner"
     assert body["user"]["firm_id"] == body["firm"]["id"]
+    assert body["user"]["email_verified"] is False
+    assert body["user"]["has_password"] is True
+    assert body["user"]["google_connected"] is False
     assert body["firm"]["name"] == "Bright Books"
 
     set_cookie = response.headers.get("set-cookie", "")
@@ -87,6 +102,25 @@ async def test_register_creates_firm_user_and_audit(api_client, db_session):
     assert log.actor_type == "user"
     assert log.actor_user_id == user.id
     assert log.details == {"firm_id": str(firm.id), "firm_name": "Bright Books"}
+
+    codes = (
+        await db_session.scalars(
+            select(VerificationCode).where(VerificationCode.user_id == user.id)
+        )
+    ).all()
+    assert len(codes) == 1
+    assert codes[0].purpose == "verify_email"
+    assert codes[0].email == raw_email.lower()
+    assert codes[0].consumed_at is None
+
+    emails = (await db_session.scalars(select(EmailOutbox))).all()
+    assert len(emails) == 1
+    outbox = emails[0]
+    assert outbox.kind == "verify_email"
+    assert outbox.to_email == raw_email.lower()
+    assert outbox.sent_at is None
+    match = re.search(r"\b(\d{6})\b", outbox.body)
+    assert match is not None
 
 
 async def test_register_duplicate_email_returns_409_case_insensitive(api_client, db_session):

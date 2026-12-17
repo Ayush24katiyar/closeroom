@@ -1,0 +1,31 @@
+name: Scheduled jobs
+
+# Required GitHub repository secrets:
+#   BACKEND_URL - public backend origin, e.g. https://api.example.com
+#   JOBS_TOKEN  - same value as the backend env JOBS_TOKEN
+# Triggers POST /api/v1/jobs/run hourly at :07 UTC (or manually via workflow_dispatch).
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+jobs:
+  run-jobs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: jobs
+      cancel-in-progress: false
+    steps:
+      - name: Trigger CloseRoom jobs
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+          JOBS_TOKEN: ${{ secrets.JOBS_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BACKEND_URL}" ] || [ -z "${JOBS_TOKEN}" ]; then
+            echo "::error::BACKEND_URL and JOBS_TOKEN repository secrets must be set." >&2
+            exit 1
+          fi
+          curl -fsS --max-time 180 --retry 1 -X POST "${BACKEND_URL%/}/api/v1/jobs/run" -H "X-Jobs-Token: ${JOBS_TOKEN}"

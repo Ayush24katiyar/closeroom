@@ -7,6 +7,7 @@ from app.api.v1.routers import (
     auth,
     clients,
     dashboard,
+    jobs,
     public_uploads,
     requests,
     templates,
@@ -29,3 +30,4 @@ api_router.include_router(public_uploads.router)
 api_router.include_router(uploads.router)
 api_router.include_router(dashboard.router)
 api_router.include_router(audit.router)
+api_router.include_router(jobs.router)

@@ -40,6 +40,13 @@ class Settings(BaseSettings):
     upload_token_expire_hours: int = 336
     reminder_days_before: int = 2
     reminder_days_overdue: int = 1
+    brevo_api_key: str = ""
+    email_from_email: str = ""
+    email_from_name: str = "CloseRoom"
+    jobs_token: str = ""
+    backend_url: str = "http://localhost:8000"
+    google_client_id: str = ""
+    google_client_secret: str = ""
 
     @property
     def upload_root(self) -> Path:

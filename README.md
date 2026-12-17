@@ -205,3 +205,31 @@ frontend/
 
 Private project, no license file yet. v1 implementation and integration checks are
 complete; Phase 4 adversarial review remains open.
+
+## Background jobs, email and Google sign-in
+
+Configure these backend env vars in `backend/.env` (see `backend/.env.example`):
+
+- Email (Brevo HTTPS API): `BREVO_API_KEY`, `EMAIL_FROM_EMAIL`, `EMAIL_FROM_NAME`.
+  Without `BREVO_API_KEY` sends are a development stub: the recipient and subject are
+  logged, the message is not sent, and the outbox row is marked sent.
+- Google sign-in: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BACKEND_URL`.
+  Register the OAuth redirect URI `{BACKEND_URL}/api/v1/auth/google/callback`.
+- Internal jobs: `JOBS_TOKEN`.
+
+Run both jobs (due reminders, then pending outbox emails) manually from `backend/`:
+
+```powershell
+uv run python -m app.jobs.run_jobs
+# prints {"reminders": {...}, "emails": {...}}
+```
+
+Or over HTTP with the shared token:
+
+```bash
+curl -X POST "$BACKEND_URL/api/v1/jobs/run" -H "X-Jobs-Token: $JOBS_TOKEN"
+```
+
+The scheduled GitHub Actions workflow (`.github/workflows/jobs.yml`) calls this
+endpoint hourly. Configure repository secrets `BACKEND_URL` (e.g.
+`https://api.example.com`) and `JOBS_TOKEN` (matching the backend env value).

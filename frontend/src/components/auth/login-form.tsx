@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthInput } from "@/components/auth/auth-input";
+import { AuthDivider, GoogleButton } from "@/components/auth/google-button";
 import { Alert } from "@/components/ui/alert";
 import { Field } from "@/components/ui/field";
 import { IconArrowRight } from "@/components/ui/icons";
@@ -12,11 +13,15 @@ import { Spinner } from "@/components/ui/spinner";
 import { login } from "@/lib/api/auth";
 import { errorMessage } from "@/lib/api/http";
 
-export function LoginForm() {
+export interface LoginFormProps {
+  initialError?: string | null;
+}
+
+export function LoginForm({ initialError }: LoginFormProps = {}) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError ?? null);
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -55,7 +60,12 @@ export function LoginForm() {
         </Alert>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="mt-7 space-y-4">
+      <div className="mt-7">
+        <GoogleButton />
+        <AuthDivider />
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
         <Field label="Email" required>
           <AuthInput
             type="email"
@@ -80,6 +90,15 @@ export function LoginForm() {
             disabled={submitting}
           />
         </Field>
+
+        <p className="-mt-1 text-right text-[13px]">
+          <Link
+            href="/forgot-password"
+            className="font-medium text-ink-600 transition-colors hover:text-ink-950"
+          >
+            Forgot password?
+          </Link>
+        </p>
 
         <button
           type="submit"

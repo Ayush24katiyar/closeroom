@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthInput } from "@/components/auth/auth-input";
+import { AuthDivider, GoogleButton } from "@/components/auth/google-button";
 import { Alert } from "@/components/ui/alert";
 import { Field } from "@/components/ui/field";
 import { IconArrowRight } from "@/components/ui/icons";
@@ -62,7 +63,12 @@ export function RegisterForm() {
         </Alert>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="mt-7 space-y-4">
+      <div className="mt-7">
+        <GoogleButton />
+        <AuthDivider />
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
         <Field
           label="Firm name"
           hint="Clients see this name on their upload page."

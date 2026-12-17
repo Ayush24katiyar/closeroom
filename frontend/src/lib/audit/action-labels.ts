@@ -26,6 +26,12 @@ const ACTION_LABELS: Record<string, string> = {
   "reminder.sent": "Reminder sent",
   "upload.created": "Upload received",
   "upload.deleted": "Upload deleted",
+  "user.profile_updated": "Profile updated",
+  "user.password_changed": "Password changed",
+  "user.password_reset": "Password reset",
+  "user.email_changed": "Email changed",
+  "user.email_verified": "Email verified",
+  "user.google_linked": "Google sign-in linked",
 };
 
 export function auditActionLabel(action: string): string {

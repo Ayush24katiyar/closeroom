@@ -4,9 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { AppSessionProvider } from "@/components/app/app-session";
+import {
+  AppSessionProvider,
+  AppSessionUpdaterProvider,
+} from "@/components/app/app-session";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import {
   IconAudit,
   IconClients,
@@ -16,6 +19,7 @@ import {
   IconMenu,
   IconPlus,
   IconRequests,
+  IconSettings,
   IconTemplates,
   LogoMark,
 } from "@/components/ui/icons";
@@ -31,6 +35,7 @@ const NAV_ITEMS = [
   { href: "/requests", label: "Requests", Icon: IconRequests },
   { href: "/templates", label: "Templates", Icon: IconTemplates },
   { href: "/audit", label: "Audit", Icon: IconAudit },
+  { href: "/settings", label: "Settings", Icon: IconSettings },
 ] as const;
 
 type SessionState =
@@ -279,6 +284,10 @@ export function AppShell({ children }: AppShellProps) {
     menuButtonRef.current?.focus();
   }, []);
 
+  const updateSession = useCallback((auth: AuthResponse) => {
+    setSession({ status: "ready", auth });
+  }, []);
+
   function handleRetry() {
     setSession({ status: "loading" });
     void loadAuth().then((result) => {
@@ -466,7 +475,25 @@ export function AppShell({ children }: AppShellProps) {
             id="main-content"
             className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
           >
-            {children}
+            {!user.email_verified && pathname !== "/settings" ? (
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent-200 bg-accent-50 px-4 py-3">
+                <div className="min-w-0 text-sm">
+                  <p className="font-medium text-ink-950">Verify your email.</p>
+                  <p className="break-words text-ink-700">
+                    We sent a 6-digit code to {user.email}.
+                  </p>
+                </div>
+                <Link
+                  href="/settings#email"
+                  className={buttonStyles({ variant: "outline", size: "sm" })}
+                >
+                  Verify email
+                </Link>
+              </div>
+            ) : null}
+            <AppSessionUpdaterProvider value={updateSession}>
+              {children}
+            </AppSessionUpdaterProvider>
           </main>
         </div>
       </div>

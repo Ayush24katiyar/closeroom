@@ -10,6 +10,7 @@ from app.models.template import ChecklistTemplate, TemplateItem
 from app.models.upload import Upload
 from app.models.upload_token import UploadToken
 from app.models.user import User
+from app.models.verification import VerificationCode
 
 __all__ = [
     "AuditLog",
@@ -24,4 +25,5 @@ __all__ = [
     "Upload",
     "UploadToken",
     "User",
+    "VerificationCode",
 ]

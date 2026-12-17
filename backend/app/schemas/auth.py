@@ -23,6 +23,9 @@ class UserOut(BaseModel):
     full_name: str
     role: str
     firm_id: UUID
+    email_verified: bool
+    has_password: bool
+    google_connected: bool
 
 
 class FirmOut(BaseModel):
@@ -35,3 +38,40 @@ class FirmOut(BaseModel):
 class AuthResponse(BaseModel):
     user: UserOut
     firm: FirmOut
+
+
+class UpdateProfileRequest(BaseModel):
+    full_name: str = Field(min_length=1, max_length=200)
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = ""
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    email: EmailStr
+    code: str
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class RequestEmailChangeRequest(BaseModel):
+    new_email: EmailStr
+    current_password: str = ""
+
+
+class ConfirmCodeRequest(BaseModel):
+    code: str
+
+
+class GooglePendingOut(BaseModel):
+    email: str
+    full_name: str
+
+
+class GoogleCompleteRequest(BaseModel):
+    firm_name: str = Field(min_length=1, max_length=200)

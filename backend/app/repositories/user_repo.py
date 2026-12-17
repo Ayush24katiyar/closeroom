@@ -23,3 +23,6 @@ class UserRepository:
 
     async def get_by_id(self, user_id: UUID) -> User | None:
         return await self.session.get(User, user_id)
+
+    async def get_by_google_sub(self, google_sub: str) -> User | None:
+        return await self.session.scalar(select(User).where(User.google_sub == google_sub))

@@ -4,6 +4,7 @@ Bodies are plain text so any future transport (SMTP, provider API) can send them
 """
 
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import date, datetime, timezone
 from uuid import UUID
 
@@ -11,10 +12,27 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.models.email import EmailOutbox
+from app.repositories.email_outbox_repo import EmailOutboxRepository
+from app.services import email_transport
 
 logger = logging.getLogger(__name__)
 
 EMAIL_KIND_MAGIC_LINK = "magic_link"
+
+_VERIFICATION_COPY: dict[str, tuple[str, str]] = {
+    "verify_email": (
+        "Verify your CloseRoom email",
+        "Verify your email address",
+    ),
+    "change_email": (
+        "Confirm your new CloseRoom email",
+        "Confirm your new email address",
+    ),
+    "reset_password": (
+        "Reset your CloseRoom password",
+        "Reset your password",
+    ),
+}
 
 
 async def queue_email(
@@ -74,6 +92,51 @@ def _upload_instructions() -> str:
     allowed = ", ".join(ext.upper() for ext in settings.allowed_upload_extensions)
     max_mb = settings.max_upload_bytes // (1024 * 1024)
     return f"Accepted file types: {allowed}. Maximum size per file: {max_mb} MB."
+
+
+async def send_verification_code_email(
+    session: AsyncSession,
+    *,
+    to_email: str,
+    full_name: str,
+    code: str,
+    purpose: str,
+    firm_id: UUID | None = None,
+) -> EmailOutbox:
+    subject, action = _VERIFICATION_COPY.get(
+        purpose, ("Your CloseRoom code", "Verify your email address")
+    )
+    intro = (
+        f"Use this code to reset your CloseRoom password: {code}"
+        if purpose == "reset_password"
+        else f"Use this code to {action.lower()}: {code}"
+    )
+    closing = (
+        "If you did not ask to reset your password, you can ignore this email."
+        if purpose == "reset_password"
+        else "If this wasn't you, you can ignore this email."
+    )
+    body = "\n".join(
+        [
+            f"Hi {full_name},",
+            "",
+            intro,
+            "",
+            "This code expires in 10 minutes.",
+            closing,
+            "",
+            "Thank you,",
+            "CloseRoom",
+        ]
+    )
+    return await queue_email(
+        session,
+        to_email=to_email,
+        subject=subject,
+        body=body,
+        kind=purpose,
+        firm_id=firm_id,
+    )
 
 
 async def send_magic_link_email(
@@ -189,3 +252,36 @@ async def send_reminder_email(
         related_type=related_type,
         related_id=related_id,
     )
+
+
+EmailSender = Callable[..., Awaitable[None]]
+
+
+async def process_pending_emails(
+    session: AsyncSession,
+    *,
+    sender: EmailSender | None = None,
+    limit: int = 50,
+) -> dict[str, int]:
+    """Send up to ``limit`` unsent outbox rows, recording attempts and errors.
+
+    Only flushes — the caller (CLI job / request dependency) commits.
+    Returns ``{"sent": n, "failed": m}``.
+    """
+    now = datetime.now(timezone.utc)
+    send = sender or email_transport.send_email
+    pending = await EmailOutboxRepository(session).list_pending(limit=limit)
+    sent = 0
+    failed = 0
+    for email in pending:
+        try:
+            await send(to_email=email.to_email, subject=email.subject, body=email.body)
+        except Exception as exc:
+            email.attempts += 1
+            email.last_error = str(exc)[:500]
+            failed += 1
+        else:
+            email.sent_at = now
+            sent += 1
+    await session.flush()
+    return {"sent": sent, "failed": failed}
