@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { AppSessionProvider } from "@/components/app/app-session";
 import { Alert } from "@/components/ui/alert";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   IconAudit,
   IconClients,
@@ -58,36 +59,29 @@ function isActivePath(pathname: string | null, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function BrandBlock({
-  firmName,
-  onNavigate,
-}: {
-  firmName: string;
-  onNavigate?: () => void;
-}) {
+function LedgerBackdrop() {
   return (
-    <div className="min-w-0">
-      <Link
-        href="/dashboard"
-        onClick={onNavigate}
-        className="flex min-w-0 items-center gap-2.5 rounded-md text-ink-950"
-      >
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-brand-600 text-white">
-          <LogoMark className="h-[18px] w-[18px]" />
-        </span>
-        <span className="min-w-0">
-          <span className="block text-sm font-semibold tracking-tight">
-            CloseRoom
-          </span>
-          <span
-            className="block truncate text-xs text-ink-500"
-            title={firmName}
-          >
-            {firmName}
-          </span>
-        </span>
-      </Link>
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+    >
+      <div className="absolute inset-0 bg-[repeating-linear-gradient(to_bottom,transparent_0px,transparent_31px,rgba(28,26,22,0.035)_31px,rgba(28,26,22,0.035)_32px)]" />
     </div>
+  );
+}
+
+function BrandBlock({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <Link
+      href="/dashboard"
+      onClick={onNavigate}
+      className="inline-flex items-center gap-2.5 rounded-md"
+    >
+      <LogoMark className="h-5 w-5 shrink-0 text-ink-950" />
+      <span className="text-[15px] font-semibold tracking-tight text-ink-950">
+        CloseRoom
+      </span>
+    </Link>
   );
 }
 
@@ -99,8 +93,8 @@ function Navigation({
   onNavigate?: () => void;
 }) {
   return (
-    <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3 py-4">
-      <p className="px-3 pb-2 font-mono text-[11px] tracking-wide text-ink-500 uppercase">
+    <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3 py-3">
+      <p className="px-3 pb-2 font-mono text-[10px] tracking-[0.16em] uppercase text-ink-500">
         Workspace
       </p>
       <ul className="space-y-1">
@@ -113,17 +107,17 @@ function Navigation({
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "group flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors",
+                  "group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13.5px] transition-colors duration-150",
                   active
-                    ? "bg-brand-50 font-medium text-brand-800"
-                    : "text-ink-600 hover:bg-ink-50 hover:text-ink-950",
+                    ? "bg-ink-950 font-medium text-paper"
+                    : "text-ink-700 hover:bg-ink-100 hover:text-ink-950",
                 )}
               >
                 <Icon
                   className={cn(
                     "h-4 w-4 shrink-0",
                     active
-                      ? "text-brand-700"
+                      ? "text-accent-300"
                       : "text-ink-400 group-hover:text-ink-600",
                   )}
                 />
@@ -133,20 +127,14 @@ function Navigation({
           );
         })}
       </ul>
-      <div className="mt-6">
-        <Link
-          href="/requests/new"
-          onClick={onNavigate}
-          className={buttonStyles({
-            variant: "primary",
-            size: "md",
-            fullWidth: true,
-          })}
-        >
-          <IconPlus className="h-4 w-4" />
-          New request
-        </Link>
-      </div>
+      <Link
+        href="/requests/new"
+        onClick={onNavigate}
+        className="mt-5 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-ink-950 px-3.5 text-[13px] font-medium text-paper transition-colors duration-150 hover:bg-ink-800 active:bg-ink-900"
+      >
+        <IconPlus className="h-4 w-4" />
+        New request
+      </Link>
     </nav>
   );
 }
@@ -164,34 +152,89 @@ function AccountBlock({
 }) {
   const avatarText = initials(user.full_name) || initials(user.email) || "?";
   return (
-    <div className="space-y-3 border-t border-ink-200 p-4">
-      {logoutError ? <Alert tone="danger">{logoutError}</Alert> : null}
+    <div className="mt-auto border-t border-ink-200 p-3">
+      {logoutError ? (
+        <div className="mb-3">
+          <Alert tone="danger">{logoutError}</Alert>
+        </div>
+      ) : null}
       <div className="flex min-w-0 items-center gap-3">
         <span
           aria-hidden="true"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-brand-50 text-xs font-semibold text-brand-800"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-ink-200 bg-surface text-[11px] font-semibold text-ink-600"
         >
           {avatarText}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-ink-900">
+          <p className="truncate text-[13px] font-medium text-ink-950">
             {user.full_name}
           </p>
-          <p className="truncate text-xs text-ink-500" title={user.email}>
+          <p
+            className="truncate font-mono text-[11px] text-ink-500"
+            title={user.email}
+          >
             {user.email}
           </p>
         </div>
       </div>
-      <Button
-        variant="outline"
-        size="sm"
-        fullWidth
-        loading={loggingOut}
+      <button
+        type="button"
         onClick={onLogout}
+        disabled={loggingOut}
+        aria-busy={loggingOut || undefined}
+        className="mt-3 inline-flex h-8 w-full items-center justify-center gap-2 rounded-md border border-ink-300 bg-surface text-[12px] font-medium text-ink-800 transition-colors duration-150 hover:bg-ink-100 hover:text-ink-950 active:bg-ink-200 disabled:opacity-55"
       >
-        {loggingOut ? null : <IconLogout className="h-4 w-4" />}
+        {loggingOut ? (
+          <Spinner size="xs" />
+        ) : (
+          <IconLogout className="h-3.5 w-3.5" />
+        )}
         Log out
-      </Button>
+      </button>
+    </div>
+  );
+}
+
+function SidebarContent({
+  header,
+  firmName,
+  pathname,
+  user,
+  loggingOut,
+  logoutError,
+  onLogout,
+  onNavigate,
+}: {
+  header: ReactNode;
+  firmName: string;
+  pathname: string | null;
+  user: User;
+  loggingOut: boolean;
+  logoutError: string | null;
+  onLogout: () => void;
+  onNavigate?: () => void;
+}) {
+  return (
+    <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+      {header}
+      <div className="mx-3 mt-3 rounded-lg border border-ink-200 bg-surface px-3 py-2.5">
+        <p className="font-mono text-[10px] font-medium tracking-[0.16em] uppercase text-ink-500">
+          Firm
+        </p>
+        <p
+          className="mt-0.5 truncate text-sm font-medium text-ink-950"
+          title={firmName}
+        >
+          {firmName}
+        </p>
+      </div>
+      <Navigation pathname={pathname} onNavigate={onNavigate} />
+      <AccountBlock
+        user={user}
+        loggingOut={loggingOut}
+        logoutError={logoutError}
+        onLogout={onLogout}
+      />
     </div>
   );
 }
@@ -289,7 +332,7 @@ export function AppShell({ children }: AppShellProps) {
         id="main-content"
         className="flex flex-1 flex-col items-center justify-center gap-4 px-4 py-24"
       >
-        <span className="flex h-10 w-10 items-center justify-center rounded-md bg-brand-600 text-white">
+        <span className="flex h-10 w-10 items-center justify-center rounded-md bg-ink-950 text-paper">
           <LogoMark className="h-5 w-5" />
         </span>
         <Spinner
@@ -307,7 +350,7 @@ export function AppShell({ children }: AppShellProps) {
         id="main-content"
         className="flex flex-1 flex-col items-center justify-center gap-4 px-4 py-24"
       >
-        <span className="flex h-10 w-10 items-center justify-center rounded-md bg-brand-600 text-white">
+        <span className="flex h-10 w-10 items-center justify-center rounded-md bg-ink-950 text-paper">
           <LogoMark className="h-5 w-5" />
         </span>
         <Alert
@@ -323,100 +366,110 @@ export function AppShell({ children }: AppShellProps) {
   }
 
   const { user, firm } = session.auth;
+  const handleLogoutClick = () => void handleLogout();
 
   return (
-    <div className="flex min-h-dvh flex-1 flex-col lg:flex-row">
-      {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-ink-200 bg-surface lg:flex">
-        <div className="border-b border-ink-200 px-4 py-4">
-          <BrandBlock firmName={firm.name} />
-        </div>
-        <Navigation pathname={pathname} />
-        <AccountBlock
-          user={user}
-          loggingOut={loggingOut}
-          logoutError={logoutError}
-          onLogout={() => void handleLogout()}
-        />
-      </aside>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Mobile top bar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-ink-200 bg-paper px-4 lg:hidden">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-2.5 rounded-md text-ink-950"
-          >
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-brand-600 text-white">
-              <LogoMark className="h-4 w-4" />
-            </span>
-            <span className="text-sm font-semibold tracking-tight">
-              CloseRoom
-            </span>
-          </Link>
-          <button
-            ref={menuButtonRef}
-            type="button"
-            onClick={() => setMobileOpenOnPath(pathname)}
-            aria-label="Open navigation menu"
-            aria-expanded={mobileOpen}
-            aria-controls="app-mobile-nav"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-ink-200 bg-surface text-ink-700 transition-colors hover:bg-ink-50 hover:text-ink-950 active:bg-ink-100"
-          >
-            <IconMenu className="h-5 w-5" />
-          </button>
-        </header>
-
-        {/* Mobile navigation drawer */}
-        <div
-          id="app-mobile-nav"
-          hidden={!mobileOpen}
-          className={mobileOpen ? "fixed inset-0 z-40 lg:hidden" : "hidden"}
-        >
-          {mobileOpen ? (
-            <>
-              <div
-                aria-hidden="true"
-                onClick={closeMobile}
-                className="absolute inset-0 bg-ink-950/40"
-              />
-              <div
-                role="dialog"
-                aria-modal="true"
-                aria-label="Navigation menu"
-                className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-ink-200 bg-surface"
-              >
-                <div className="flex items-start justify-between gap-3 border-b border-ink-200 px-4 py-4 pr-3">
-                  <BrandBlock firmName={firm.name} onNavigate={closeMobile} />
-                  <button
-                    ref={closeButtonRef}
-                    type="button"
-                    onClick={closeMobile}
-                    aria-label="Close navigation menu"
-                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-ink-600 transition-colors hover:bg-ink-50 hover:text-ink-950 active:bg-ink-100"
-                  >
-                    <IconClose className="h-5 w-5" />
-                  </button>
-                </div>
-                <Navigation pathname={pathname} onNavigate={closeMobile} />
-                <AccountBlock
-                  user={user}
-                  loggingOut={loggingOut}
-                  logoutError={logoutError}
-                  onLogout={() => void handleLogout()}
-                />
+    <AppSessionProvider value={session.auth}>
+      <div className="flex min-h-dvh flex-1 flex-col lg:flex-row">
+        {/* Desktop sidebar */}
+        <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-hidden border-r border-ink-200 bg-ink-50 text-ink-950 lg:flex">
+          <LedgerBackdrop />
+          <SidebarContent
+            header={
+              <div className="flex items-center gap-2.5 px-5 pt-5 pb-4">
+                <BrandBlock />
               </div>
-            </>
-          ) : null}
-        </div>
+            }
+            firmName={firm.name}
+            pathname={pathname}
+            user={user}
+            loggingOut={loggingOut}
+            logoutError={logoutError}
+            onLogout={handleLogoutClick}
+          />
+        </aside>
 
-        <main
-          id="main-content"
-          className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
-        >
-          {children}
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Mobile top bar */}
+          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-ink-200 bg-paper/95 px-4 text-ink-950 backdrop-blur lg:hidden">
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-2.5 rounded-md"
+            >
+              <LogoMark className="h-5 w-5 shrink-0 text-ink-950" />
+              <span className="text-[15px] font-semibold tracking-tight text-ink-950">
+                CloseRoom
+              </span>
+            </Link>
+            <button
+              ref={menuButtonRef}
+              type="button"
+              onClick={() => setMobileOpenOnPath(pathname)}
+              aria-label="Open navigation menu"
+              aria-expanded={mobileOpen}
+              aria-controls="app-mobile-nav"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-ink-200 bg-surface text-ink-800 transition-colors duration-150 hover:bg-ink-100 hover:text-ink-950 active:bg-ink-200"
+            >
+              <IconMenu className="h-5 w-5" />
+            </button>
+          </header>
+
+          {/* Mobile navigation drawer */}
+          <div
+            id="app-mobile-nav"
+            hidden={!mobileOpen}
+            className={mobileOpen ? "fixed inset-0 z-40 lg:hidden" : "hidden"}
+          >
+            {mobileOpen ? (
+              <>
+                <div
+                  aria-hidden="true"
+                  onClick={closeMobile}
+                  className="absolute inset-0 bg-ink-950/40"
+                />
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Navigation menu"
+                  className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-hidden border-r border-ink-200 bg-ink-50 text-ink-950"
+                >
+                  <LedgerBackdrop />
+                  <SidebarContent
+                    header={
+                      <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-4">
+                        <BrandBlock onNavigate={closeMobile} />
+                        <button
+                          ref={closeButtonRef}
+                          type="button"
+                          onClick={closeMobile}
+                          aria-label="Close navigation menu"
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-ink-500 transition-colors duration-150 hover:bg-ink-100 hover:text-ink-950 active:bg-ink-200"
+                        >
+                          <IconClose className="h-5 w-5" />
+                        </button>
+                      </div>
+                    }
+                    firmName={firm.name}
+                    pathname={pathname}
+                    user={user}
+                    loggingOut={loggingOut}
+                    logoutError={logoutError}
+                    onLogout={handleLogoutClick}
+                    onNavigate={closeMobile}
+                  />
+                </div>
+              </>
+            ) : null}
+          </div>
+
+          <main
+            id="main-content"
+            className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+          >
+            {children}
+          </main>
+        </div>
       </div>
-    </div>
+    </AppSessionProvider>
   );
 }
