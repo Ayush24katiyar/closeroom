@@ -59,7 +59,7 @@ export function BeforeAfter() {
           </p>
         </div>
 
-        <div className="mt-12 grid gap-6 lg:grid-cols-2 lg:gap-8">
+        <div className="mt-12 grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-8">
           <div className="rounded-xl border border-ink-200 bg-ink-50/60 p-5 sm:p-6">
             <p className="font-mono text-[11px] tracking-wide text-ink-500 uppercase">
               Before
@@ -112,7 +112,7 @@ export function BeforeAfter() {
 
           <div className="rounded-xl border border-brand-200 bg-surface p-5 shadow-card sm:p-6">
             <p className="font-mono text-[11px] tracking-wide text-brand-700 uppercase">
-              After
+              After · Client view
             </p>
             <h3 className="mt-2 text-lg font-semibold tracking-tight text-ink-950">
               One CloseRoom portal

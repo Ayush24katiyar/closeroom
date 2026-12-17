@@ -175,10 +175,6 @@ export function HeroSwitcher() {
     selectTab(next, true);
   }
 
-  const currentTab = tabs[active];
-  const panelId = currentTab.panelId;
-  const tabId = currentTab.id;
-
   return (
     <>
       <div
@@ -226,133 +222,146 @@ export function HeroSwitcher() {
             CloseRoom
           </span>
           <span className="font-mono text-[11px] text-ink-500">
-            Sample data
+            {active === 0 ? "Sample · Client view" : "Sample · Firm view"}
           </span>
         </div>
 
         <div
           role="tabpanel"
-          id={panelId}
-          aria-labelledby={tabId}
+          id="hero-panel-request"
+          aria-labelledby="hero-tab-request"
           tabIndex={0}
+          hidden={active !== 0}
           className="min-h-[22rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 sm:min-h-[23rem]"
         >
-          {active === 0 ? (
-            <div>
-              <PanelTitle
-                title="Monthly close · March"
-                subtitle="Harbor Cafe LLC · Due Apr 8"
-              />
-              <ItemList items={requestItems} />
-              <div className="border-t border-ink-200 px-4 py-3 sm:px-5">
-                <div className="flex items-center gap-3">
-                  <ProgressBar
-                    value={25}
-                    tone="brand"
-                    size="sm"
-                    className="flex-1"
-                    label="Harbor Cafe LLC upload progress"
-                  />
-                  <span className="shrink-0 font-mono text-[11px] text-ink-500 tabular-nums">
-                    1 of 4 approved
-                  </span>
-                </div>
-                <p className="mt-2 text-xs text-ink-600">
-                  One secure link. No account or password to upload.
-                </p>
+          <div>
+            <PanelTitle
+              title="Monthly close · March"
+              subtitle="Harbor Cafe LLC · Due Apr 8"
+            />
+            <ItemList items={requestItems} />
+            <div className="border-t border-ink-200 px-4 py-3 sm:px-5">
+              <div className="flex items-center gap-3">
+                <ProgressBar
+                  value={25}
+                  tone="brand"
+                  size="sm"
+                  className="flex-1"
+                  label="Harbor Cafe LLC upload progress"
+                />
+                <span className="shrink-0 font-mono text-[11px] text-ink-500 tabular-nums">
+                  1 of 4 approved
+                </span>
               </div>
+              <p className="mt-2 text-xs text-ink-600">
+                One secure link. No account or password to upload.
+              </p>
             </div>
-          ) : null}
+          </div>
+        </div>
 
-          {active === 1 ? (
-            <div>
-              <div className="grid grid-cols-3 divide-x divide-ink-100 border-b border-ink-200">
-                {totals.map((total) => (
-                  <div key={total.label} className="px-4 py-3 sm:px-5">
-                    <p className="text-2xl leading-none font-semibold tracking-tight text-ink-950 tabular-nums">
-                      {total.value}
-                    </p>
-                    <p className="mt-1.5 text-[11px] leading-tight text-ink-500">
-                      {total.label}
-                    </p>
+        <div
+          role="tabpanel"
+          id="hero-panel-blockers"
+          aria-labelledby="hero-tab-blockers"
+          tabIndex={0}
+          hidden={active !== 1}
+          className="min-h-[22rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 sm:min-h-[23rem]"
+        >
+          <div>
+            <div className="grid grid-cols-3 divide-x divide-ink-100 border-b border-ink-200">
+              {totals.map((total) => (
+                <div key={total.label} className="px-4 py-3 sm:px-5">
+                  <p className="text-2xl leading-none font-semibold tracking-tight text-ink-950 tabular-nums">
+                    {total.value}
+                  </p>
+                  <p className="mt-1.5 text-[11px] leading-tight text-ink-500">
+                    {total.label}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <ul className="divide-y divide-ink-100">
+              {blockers.map((row) => (
+                <li key={row.client} className="px-4 py-3.5 sm:px-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-ink-950">
+                        {row.client}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-ink-500">
+                        {row.detail}
+                      </p>
+                    </div>
+                    <StatusLabel tone={row.tone} className="shrink-0 text-xs">
+                      {row.status}
+                    </StatusLabel>
                   </div>
-                ))}
-              </div>
-              <ul className="divide-y divide-ink-100">
-                {blockers.map((row) => (
-                  <li key={row.client} className="px-4 py-3.5 sm:px-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-ink-950">
-                          {row.client}
-                        </p>
-                        <p className="mt-0.5 truncate text-xs text-ink-500">
-                          {row.detail}
-                        </p>
-                      </div>
-                      <StatusLabel tone={row.tone} className="shrink-0 text-xs">
-                        {row.status}
-                      </StatusLabel>
-                    </div>
-                    <div className="mt-2.5 flex items-center gap-3">
-                      <ProgressBar
-                        value={row.progress}
-                        tone={row.progress === 100 ? "success" : "brand"}
-                        size="sm"
-                        className="flex-1"
-                        label={`Progress for ${row.client}`}
-                      />
-                      <span className="w-[6.5rem] shrink-0 text-right font-mono text-[11px] text-ink-500 tabular-nums">
-                        {row.progressLabel}
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
+                  <div className="mt-2.5 flex items-center gap-3">
+                    <ProgressBar
+                      value={row.progress}
+                      tone={row.progress === 100 ? "success" : "brand"}
+                      size="sm"
+                      className="flex-1"
+                      label={`Progress for ${row.client}`}
+                    />
+                    <span className="w-[6.5rem] shrink-0 text-right font-mono text-[11px] text-ink-500 tabular-nums">
+                      {row.progressLabel}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
 
-          {active === 2 ? (
-            <div>
-              <PanelTitle
-                title="Year-end close"
-                subtitle="Cedar Ridge Contracting · 4 items"
-                status="In progress"
-                tone="info"
-              />
-              <ItemList items={reviewItems} />
-              <div className="border-t border-ink-200 px-4 py-3 sm:px-5">
-                <div className="flex items-center gap-3">
-                  <ProgressBar
-                    value={50}
-                    tone="brand"
-                    size="sm"
-                    className="flex-1"
-                    label="Progress for Cedar Ridge Contracting"
-                  />
-                  <span className="shrink-0 font-mono text-[11px] text-ink-500 tabular-nums">
-                    2 of 4 approved
-                  </span>
-                </div>
-                <div
-                  aria-hidden="true"
-                  className="mt-3 flex flex-wrap items-center gap-2"
-                >
-                  <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-brand-700 px-3 text-xs font-medium text-paper">
-                    <IconCheck className="h-3.5 w-3.5" />
-                    Approve
-                  </span>
-                  <span className="inline-flex h-8 items-center rounded-full border border-ink-300 bg-surface px-3 text-xs font-medium text-ink-900">
-                    Request changes
-                  </span>
-                </div>
-                <p className="mt-2 text-xs text-ink-600">
-                  Approve an upload — or request changes with an optional note.
-                  The client sees exactly what to fix.
-                </p>
+        <div
+          role="tabpanel"
+          id="hero-panel-approve"
+          aria-labelledby="hero-tab-approve"
+          tabIndex={0}
+          hidden={active !== 2}
+          className="min-h-[22rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 sm:min-h-[23rem]"
+        >
+          <div>
+            <PanelTitle
+              title="Year-end close"
+              subtitle="Cedar Ridge Contracting · 4 items"
+              status="In progress"
+              tone="info"
+            />
+            <ItemList items={reviewItems} />
+            <div className="border-t border-ink-200 px-4 py-3 sm:px-5">
+              <div className="flex items-center gap-3">
+                <ProgressBar
+                  value={50}
+                  tone="brand"
+                  size="sm"
+                  className="flex-1"
+                  label="Progress for Cedar Ridge Contracting"
+                />
+                <span className="shrink-0 font-mono text-[11px] text-ink-500 tabular-nums">
+                  2 of 4 approved
+                </span>
               </div>
+              <div
+                aria-hidden="true"
+                className="mt-3 flex flex-wrap items-center gap-2"
+              >
+                <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-brand-700 px-3 text-xs font-medium text-paper">
+                  <IconCheck className="h-3.5 w-3.5" />
+                  Approve
+                </span>
+                <span className="inline-flex h-8 items-center rounded-full border border-ink-300 bg-surface px-3 text-xs font-medium text-ink-900">
+                  Request changes
+                </span>
+              </div>
+              <p className="mt-2 text-xs text-ink-600">
+                Approve an upload — or request changes with an optional note.
+                The client sees exactly what to fix.
+              </p>
             </div>
-          ) : null}
+          </div>
         </div>
       </div>
 

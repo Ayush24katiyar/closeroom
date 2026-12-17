@@ -112,9 +112,6 @@ export function LifecycleWalkthrough() {
   const [selected, setSelected] = useState(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  const step = steps[selected];
-  const tabId = `how-tab-${step.id}`;
-  const panelId = `how-panel-${step.id}`;
   const isClientView = selected === 1 || selected === 3;
 
   function handleKeyDown(
@@ -201,157 +198,167 @@ export function LifecycleWalkthrough() {
 
           <div
             role="tabpanel"
-            id={panelId}
-            aria-labelledby={tabId}
+            id="how-panel-request"
+            aria-labelledby="how-tab-request"
             tabIndex={0}
+            hidden={selected !== 0}
             className="min-h-[24rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 sm:min-h-[25rem]"
           >
-            {selected === 0 ? (
-              <>
-                <PanelTitle
-                  title="Monthly close · March"
-                  subtitle="Harbor Cafe LLC · Due Apr 8"
-                  status="Sent"
-                  tone="info"
-                />
-                <div className="border-b border-ink-200 bg-ink-50 px-4 py-3 sm:px-5">
-                  <div className="flex items-start gap-2.5">
-                    <IconExternal className="mt-0.5 h-4 w-4 shrink-0 text-ink-500" />
-                    <div>
-                      <p className="text-xs font-medium text-ink-950">
-                        Magic link ready — send this to your client
-                      </p>
-                      <p className="mt-1 text-[11px] leading-relaxed text-ink-600">
-                        Expires Apr 8, 6:00 PM. Anyone with this link can view
-                        and upload documents for this request.
-                      </p>
-                    </div>
-                  </div>
+            <PanelTitle
+              title="Monthly close · March"
+              subtitle="Harbor Cafe LLC · Due Apr 8"
+              status="Sent"
+              tone="info"
+            />
+            <div className="border-b border-ink-200 bg-ink-50 px-4 py-3 sm:px-5">
+              <div className="flex items-start gap-2.5">
+                <IconExternal className="mt-0.5 h-4 w-4 shrink-0 text-ink-500" />
+                <div>
+                  <p className="text-xs font-medium text-ink-950">
+                    Magic link ready — send this to your client
+                  </p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-ink-600">
+                    Expires Apr 8, 6:00 PM. Anyone with this link can view and
+                    upload documents for this request.
+                  </p>
                 </div>
-                <ItemList items={requestItems} />
-                <PanelFooter>
-                  Build the checklist once, set a due date and send one link.
-                  Clients open it in any browser — no account, no password.
-                </PanelFooter>
-              </>
-            ) : null}
+              </div>
+            </div>
+            <ItemList items={requestItems} />
+            <PanelFooter>
+              Build the checklist once, set a due date and send one link.
+              Clients open it in any browser — no account, no password.
+            </PanelFooter>
+          </div>
 
-            {selected === 1 ? (
-              <>
-                <PanelTitle
-                  title="Monthly close · March"
-                  subtitle="Harbor Cafe LLC · Due Apr 8"
+          <div
+            role="tabpanel"
+            id="how-panel-collect"
+            aria-labelledby="how-tab-collect"
+            tabIndex={0}
+            hidden={selected !== 1}
+            className="min-h-[24rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 sm:min-h-[25rem]"
+          >
+            <PanelTitle
+              title="Monthly close · March"
+              subtitle="Harbor Cafe LLC · Due Apr 8"
+            />
+            <ItemList items={collectItems} />
+            <div className="border-t border-ink-200 px-4 py-3 sm:px-5">
+              <p className="text-[11px] font-medium text-ink-600">
+                Your checklist progress
+              </p>
+              <div className="mt-2 flex items-center gap-3">
+                <ProgressBar
+                  value={0}
+                  tone="brand"
+                  size="sm"
+                  className="flex-1"
+                  label="Checklist progress"
                 />
-                <ItemList items={collectItems} />
-                <div className="border-t border-ink-200 px-4 py-3 sm:px-5">
-                  <p className="text-[11px] font-medium text-ink-600">
-                    Your checklist progress
-                  </p>
-                  <div className="mt-2 flex items-center gap-3">
-                    <ProgressBar
-                      value={0}
-                      tone="brand"
-                      size="sm"
-                      className="flex-1"
-                      label="Checklist progress"
-                    />
-                    <span className="font-mono text-[11px] text-ink-600 tabular-nums whitespace-nowrap">
-                      0 of 4 approved
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs text-ink-600">
-                    PDF, PNG, JPG, WEBP, CSV, XLSX, DOCX or TXT — up to 20 MB.
-                  </p>
-                </div>
-                <div className="border-t border-ink-200 px-4 py-3 sm:px-5">
-                  <p className="text-[11px] font-medium text-ink-600">
-                    Reminders
-                  </p>
-                  <div className="mt-1.5 flex flex-col gap-1.5">
-                    <StatusLabel tone="success" className="text-xs">
-                      Sent Apr 1, 9:00 AM
-                    </StatusLabel>
-                    <StatusLabel tone="info" className="text-xs">
-                      Scheduled for Apr 5, 9:00 AM
-                    </StatusLabel>
-                  </div>
-                </div>
-                <PanelFooter>
-                  Clients upload from phone or desktop while reminders go out
-                  before the due date and again when items are overdue.
-                </PanelFooter>
-              </>
-            ) : null}
+                <span className="font-mono text-[11px] text-ink-600 tabular-nums whitespace-nowrap">
+                  0 of 4 approved
+                </span>
+              </div>
+              <p className="mt-2 text-xs text-ink-600">
+                PDF, PNG, JPG, WEBP, CSV, XLSX, DOCX or TXT — up to 20 MB.
+              </p>
+            </div>
+            <div className="border-t border-ink-200 px-4 py-3 sm:px-5">
+              <p className="text-[11px] font-medium text-ink-600">Reminders</p>
+              <div className="mt-1.5 flex flex-col gap-1.5">
+                <StatusLabel tone="success" className="text-xs">
+                  Sent Apr 1, 9:00 AM
+                </StatusLabel>
+                <StatusLabel tone="info" className="text-xs">
+                  Scheduled for Apr 5, 9:00 AM
+                </StatusLabel>
+              </div>
+            </div>
+            <PanelFooter>
+              Clients upload from phone or desktop while reminders go out
+              before the due date and again when items are overdue.
+            </PanelFooter>
+          </div>
 
-            {selected === 2 ? (
-              <>
-                <PanelTitle
-                  title="Monthly close · March"
-                  subtitle="Harbor Cafe LLC · 4 items"
-                  status="In progress"
-                  tone="info"
-                />
-                <ItemList items={reviewItems} />
-                <div className="border-t border-ink-200 px-4 py-3 sm:px-5">
-                  <p className="text-[11px] font-medium text-ink-600">
-                    Note for the client (optional)
-                  </p>
-                  <p className="mt-1.5 rounded-lg border border-ink-200 bg-ink-50 px-3 py-2 text-xs leading-relaxed text-ink-900">
-                    Please upload all three months of bank statements, not just
-                    March.
-                  </p>
-                  <div
-                    aria-hidden="true"
-                    className="mt-2.5 flex flex-wrap items-center gap-2"
-                  >
-                    <span className="inline-flex h-8 items-center rounded-full bg-brand-700 px-3 text-xs font-medium text-paper">
-                      Send request
-                    </span>
-                    <span className="inline-flex h-8 items-center rounded-full border border-ink-300 bg-surface px-3 text-xs font-medium text-ink-900">
-                      Cancel
-                    </span>
-                  </div>
-                </div>
-                <PanelFooter>
-                  Approve each upload or request a better copy with an optional
-                  note. The client sees exactly what to fix and can re-upload.
-                </PanelFooter>
-              </>
-            ) : null}
+          <div
+            role="tabpanel"
+            id="how-panel-review"
+            aria-labelledby="how-tab-review"
+            tabIndex={0}
+            hidden={selected !== 2}
+            className="min-h-[24rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 sm:min-h-[25rem]"
+          >
+            <PanelTitle
+              title="Monthly close · March"
+              subtitle="Harbor Cafe LLC · 4 items"
+              status="In progress"
+              tone="info"
+            />
+            <ItemList items={reviewItems} />
+            <div className="border-t border-ink-200 px-4 py-3 sm:px-5">
+              <p className="text-[11px] font-medium text-ink-600">
+                Note for the client (optional)
+              </p>
+              <p className="mt-1.5 rounded-lg border border-ink-200 bg-ink-50 px-3 py-2 text-xs leading-relaxed text-ink-900">
+                Please upload all three months of bank statements, not just
+                March.
+              </p>
+              <div
+                aria-hidden="true"
+                className="mt-2.5 flex flex-wrap items-center gap-2"
+              >
+                <span className="inline-flex h-8 items-center rounded-full bg-brand-700 px-3 text-xs font-medium text-paper">
+                  Send request
+                </span>
+                <span className="inline-flex h-8 items-center rounded-full border border-ink-300 bg-surface px-3 text-xs font-medium text-ink-900">
+                  Cancel
+                </span>
+              </div>
+            </div>
+            <PanelFooter>
+              Approve each upload or request a better copy with an optional
+              note. The client sees exactly what to fix and can re-upload.
+            </PanelFooter>
+          </div>
 
-            {selected === 3 ? (
-              <>
-                <PanelTitle
-                  title="Monthly close · March"
-                  subtitle="Harbor Cafe LLC · Due Apr 8"
+          <div
+            role="tabpanel"
+            id="how-panel-close"
+            aria-labelledby="how-tab-close"
+            tabIndex={0}
+            hidden={selected !== 3}
+            className="min-h-[24rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 sm:min-h-[25rem]"
+          >
+            <PanelTitle
+              title="Monthly close · March"
+              subtitle="Harbor Cafe LLC · Due Apr 8"
+            />
+            <ItemList items={closeItems} />
+            <div className="border-t border-ink-200 px-4 py-3 sm:px-5">
+              <p className="text-[11px] font-medium text-ink-600">
+                Your checklist progress
+              </p>
+              <div className="mt-2 flex items-center gap-3">
+                <ProgressBar
+                  value={100}
+                  tone="success"
+                  size="sm"
+                  className="flex-1"
+                  label="Checklist progress"
                 />
-                <ItemList items={closeItems} />
-                <div className="border-t border-ink-200 px-4 py-3 sm:px-5">
-                  <p className="text-[11px] font-medium text-ink-600">
-                    Your checklist progress
-                  </p>
-                  <div className="mt-2 flex items-center gap-3">
-                    <ProgressBar
-                      value={100}
-                      tone="success"
-                      size="sm"
-                      className="flex-1"
-                      label="Checklist progress"
-                    />
-                    <span className="font-mono text-[11px] text-ink-600 tabular-nums whitespace-nowrap">
-                      4 of 4 approved
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs text-ink-600">
-                    All documents approved. No further action is needed.
-                  </p>
-                </div>
-                <PanelFooter>
-                  Every item approved, nothing left to chase — and every send,
-                  upload and approval stays in the audit log.
-                </PanelFooter>
-              </>
-            ) : null}
+                <span className="font-mono text-[11px] text-ink-600 tabular-nums whitespace-nowrap">
+                  4 of 4 approved
+                </span>
+              </div>
+              <p className="mt-2 text-xs text-ink-600">
+                All documents approved. No further action is needed.
+              </p>
+            </div>
+            <PanelFooter>
+              Every item approved, nothing left to chase — and every send,
+              upload and approval stays in the audit log.
+            </PanelFooter>
           </div>
         </div>
         <p className="mt-3 text-xs text-ink-500">

@@ -100,8 +100,6 @@ export function ScenarioPicker() {
     selectTab(nextIndex);
   }
 
-  const active = scenarios[activeIndex];
-
   return (
     <section
       aria-labelledby="scenarios-heading"
@@ -158,53 +156,57 @@ export function ScenarioPicker() {
           })}
         </div>
 
-        <div
-          role="tabpanel"
-          id={`scenario-panel-${active.id}`}
-          aria-labelledby={`scenario-tab-${active.id}`}
-          tabIndex={0}
-          className="mt-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600"
-        >
-          <div className="overflow-hidden rounded-xl border border-ink-200 bg-surface shadow-overlay">
-            <div className="grid md:grid-cols-[1.05fr_0.95fr] md:divide-x md:divide-ink-200">
-              <div className="p-5 sm:p-6">
-                <p className="font-mono text-[11px] tracking-wide text-ink-500 uppercase">
-                  [ What you collect ]
-                </p>
-                <h3 className="mt-2 text-xl font-semibold tracking-[-0.01em] text-ink-950">
-                  {active.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-ink-600">
-                  {active.description}
-                </p>
-                <ul className="mt-4 space-y-2">
-                  {active.collect.map((item) => (
-                    <li key={item} className="flex items-start gap-2.5">
-                      <IconFile className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" />
-                      <span className="text-sm text-ink-800">{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+        {scenarios.map((scenario, index) => (
+          <div
+            key={scenario.id}
+            role="tabpanel"
+            id={`scenario-panel-${scenario.id}`}
+            aria-labelledby={`scenario-tab-${scenario.id}`}
+            tabIndex={0}
+            hidden={index !== activeIndex}
+            className="mt-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600"
+          >
+            <div className="overflow-hidden rounded-xl border border-ink-200 bg-surface shadow-overlay">
+              <div className="grid md:grid-cols-[1.05fr_0.95fr] md:divide-x md:divide-ink-200">
+                <div className="p-5 sm:p-6">
+                  <p className="font-mono text-[11px] tracking-wide text-ink-500 uppercase">
+                    [ What you collect ]
+                  </p>
+                  <h3 className="mt-2 text-xl font-semibold tracking-[-0.01em] text-ink-950">
+                    {scenario.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-600">
+                    {scenario.description}
+                  </p>
+                  <ul className="mt-4 space-y-2">
+                    {scenario.collect.map((item) => (
+                      <li key={item} className="flex items-start gap-2.5">
+                        <IconFile className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" />
+                        <span className="text-sm text-ink-800">{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
 
-              <div className="p-5 sm:p-6">
-                <p className="font-mono text-[11px] tracking-wide text-ink-500 uppercase">
-                  [ How CloseRoom helps ]
-                </p>
-                <ul className="mt-3 space-y-3">
-                  {active.helps.map((item) => (
-                    <li key={item} className="flex items-start gap-2.5">
-                      <IconCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
-                      <span className="text-sm leading-relaxed text-ink-700">
-                        {item}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                <div className="p-5 sm:p-6">
+                  <p className="font-mono text-[11px] tracking-wide text-ink-500 uppercase">
+                    [ How CloseRoom helps ]
+                  </p>
+                  <ul className="mt-3 space-y-3">
+                    {scenario.helps.map((item) => (
+                      <li key={item} className="flex items-start gap-2.5">
+                        <IconCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
+                        <span className="text-sm leading-relaxed text-ink-700">
+                          {item}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        ))}
 
         <p className="mt-3 text-xs text-ink-500">
           Sample checklists — every item can be edited per client.
