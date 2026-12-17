@@ -4,15 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import type { FocusEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { buttonStyles } from "@/components/ui/button";
-import { IconClose, IconMenu, LogoMark } from "@/components/ui/icons";
+import { IconArrowRight, IconClose, IconMenu, LogoMark } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
 const navItems = [
-  { href: "/features", label: "Features", index: "01" },
-  { href: "/pricing", label: "Pricing", index: "02" },
-  { href: "/alternatives", label: "Alternatives", index: "03" },
-  { href: "/blog", label: "Blog", index: "04" },
+  { href: "/features", label: "Features" },
+  { href: "/pricing", label: "Pricing" },
+  { href: "/alternatives", label: "Alternatives" },
+  { href: "/blog", label: "Blog" },
 ] as const;
 
 // Keep in sync with the scroll-padding-top in globals.css.
@@ -39,6 +38,7 @@ export function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const [navHighlight, setNavHighlight] = useState({ left: 0, width: 0, visible: false });
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const focusWithinRef = useRef(false);
   // Anchor/navigation jumps (including smooth-scrolled hash landings) must not
@@ -290,74 +290,96 @@ export function SiteHeader() {
     }
   }
 
+  function moveNavHighlight(element: HTMLElement) {
+    setNavHighlight({ left: element.offsetLeft, width: element.offsetWidth, visible: true });
+  }
+  function hideNavHighlight() {
+    setNavHighlight((value) => ({ ...value, visible: false }));
+  }
+  function handleNavBlur(event: FocusEvent<HTMLElement>) {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      hideNavHighlight();
+    }
+  }
+
   return (
     <>
       <header
         onFocusCapture={handleFocusCapture}
         onBlurCapture={handleBlurCapture}
         className={cn(
-          "sticky top-0 z-40 bg-paper transition-transform duration-200 ease-out motion-reduce:transition-none",
+          "sticky top-0 z-40 px-2 pt-2 transition-transform duration-200 ease-out motion-reduce:transition-none sm:px-4 sm:pt-3",
           hidden ? "-translate-y-full" : "translate-y-0",
         )}
       >
-        <div className="border-b border-ink-200 bg-paper">
-          <div className="mx-auto flex h-[60px] w-full max-w-6xl items-center justify-between gap-4 px-6">
-            <Link
-              href="/"
-              aria-label="CloseRoom home"
-              onClick={closeMenu}
-              className="flex shrink-0 items-center gap-2.5"
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-brand-600 text-paper">
-                <LogoMark className="h-[18px] w-[18px]" />
-              </span>
-              <span className="text-[1.05rem] font-semibold tracking-tight text-ink-950">
-                CloseRoom
-              </span>
+        <div className="mx-auto w-full max-w-7xl rounded-xl border border-ink-900/10 bg-paper/90 shadow-[0_1px_0_0_rgba(255,255,255,0.65)_inset,0_14px_34px_-18px_rgba(28,26,22,0.35)] backdrop-blur-xl">
+          <div className="relative flex h-14 items-center justify-between gap-4 px-3 sm:px-4">
+            <Link href="/" aria-label="CloseRoom home" onClick={closeMenu} className="flex shrink-0 items-center gap-2 rounded-full py-1.5 pr-2 pl-1 text-ink-950">
+              <LogoMark className="h-[22px] w-[22px] text-ink-950" />
+              <span className="text-[1.0625rem] font-semibold tracking-[-0.02em]">CloseRoom</span>
             </Link>
 
-            <nav aria-label="Primary" className="hidden md:block">
-              <ul className="flex items-center gap-5 lg:gap-7">
-                {navItems.map((item) => {
-                  const active = isActive(item.href);
-                  return (
-                    <li key={item.href}>
-                      <Link
-                        href={item.href}
-                        aria-current={active ? "page" : undefined}
-                        className={cn(
-                          "relative inline-flex items-baseline gap-1.5 py-2 text-sm transition-colors duration-150",
-                          active
-                            ? "font-medium text-ink-950 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:bg-brand-600"
-                            : "text-ink-600 hover:text-ink-950 hover:underline hover:decoration-dotted hover:decoration-ink-400 hover:underline-offset-[6px]",
-                        )}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="font-mono text-[10px] tracking-wide text-ink-400"
+            <nav aria-label="Primary" className="absolute top-1/2 left-1/2 hidden -translate-x-1/2 -translate-y-1/2 md:block">
+              <div
+                className="relative"
+                onMouseLeave={(event) => {
+                  if (!event.currentTarget.contains(document.activeElement)) hideNavHighlight();
+                }}
+                onBlur={handleNavBlur}
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-0 -mt-[18px] h-9 rounded-full bg-ink-950/[0.055] transition-[transform,width,opacity] duration-200 ease-out motion-reduce:transition-none"
+                  style={{
+                    width: navHighlight.width,
+                    transform: `translateX(${navHighlight.left}px)`,
+                    opacity: navHighlight.visible ? 1 : 0,
+                  }}
+                />
+                <ul className="relative flex items-center gap-1">
+                  {navItems.map((item) => {
+                    const active = isActive(item.href);
+                    return (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          aria-current={active ? "page" : undefined}
+                          onMouseEnter={(event) => moveNavHighlight(event.currentTarget)}
+                          onFocus={(event) => moveNavHighlight(event.currentTarget)}
+                          className={cn(
+                            "relative inline-flex h-9 items-center rounded-full px-3.5 text-sm leading-none font-medium transition-colors duration-150",
+                            active
+                              ? "text-ink-950 after:absolute after:inset-x-3.5 after:bottom-1 after:h-[2px] after:rounded-full after:bg-accent-500"
+                              : "text-ink-600 hover:text-ink-950",
+                          )}
                         >
-                          {item.index}
-                        </span>
-                        <span>{item.label}</span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+                          {item.label}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             </nav>
 
             <div className="hidden items-center gap-2 md:flex">
               <Link
                 href="/login"
-                className={buttonStyles({ variant: "ghost", size: "sm" })}
+                className="hidden h-9 items-center rounded-full border border-ink-300/80 px-4 text-[13px] font-medium text-ink-700 transition-colors duration-150 hover:border-ink-400 hover:bg-ink-50 hover:text-ink-950 lg:inline-flex"
               >
                 Log in
               </Link>
               <Link
                 href="/register"
-                className={buttonStyles({ variant: "primary", size: "sm" })}
+                className="group inline-flex h-9 items-center gap-2 rounded-full bg-ink-950 pr-1 pl-4 text-[13px] font-medium text-paper transition-colors duration-150 hover:bg-ink-900"
               >
-                Get started
+                <span>Get started</span>
+                <span
+                  aria-hidden="true"
+                  className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-300 text-ink-950 transition-transform duration-200 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none"
+                >
+                  <IconArrowRight className="h-3.5 w-3.5" />
+                </span>
               </Link>
             </div>
 
@@ -371,7 +393,7 @@ export function SiteHeader() {
               aria-expanded={open}
               aria-controls="mobile-menu"
               aria-label={open ? "Close navigation menu" : "Open navigation menu"}
-              className="-mr-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 font-mono text-[11px] tracking-wide text-ink-700 uppercase transition-colors duration-150 hover:bg-ink-50 hover:text-ink-950 md:hidden"
+              className="-mr-1 inline-flex h-9 items-center gap-1.5 rounded-full border border-ink-300/80 px-3.5 text-[13px] font-medium text-ink-800 transition-colors duration-150 hover:border-ink-400 hover:bg-ink-50 hover:text-ink-950 md:hidden"
             >
               <span aria-hidden="true">{open ? "Close" : "Menu"}</span>
               {open ? (
@@ -384,12 +406,12 @@ export function SiteHeader() {
         </div>
       </header>
 
-      {/* Sheet starts below the 60px header bar. */}
+      {/* Sheet starts below the floating header bar. */}
       {open ? (
         <div
           id="mobile-menu"
           tabIndex={-1}
-          className="fixed inset-x-0 top-[60px] bottom-0 z-50 overflow-y-auto overscroll-contain border-t border-ink-200 bg-paper md:hidden"
+          className="fixed inset-x-0 top-[66px] bottom-0 z-50 overflow-y-auto overscroll-contain border-t border-ink-200 bg-paper sm:top-[70px] md:hidden"
         >
           <nav
             aria-label="Mobile"
@@ -405,29 +427,13 @@ export function SiteHeader() {
                       onClick={closeMenu}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex items-center gap-4 py-4 transition-colors duration-150",
-                        active
-                          ? "text-ink-950"
-                          : "text-ink-700 hover:text-ink-950",
+                        "flex items-center justify-between gap-4 py-3.5 text-[1.375rem] leading-tight font-medium tracking-[-0.01em] transition-colors duration-150",
+                        active ? "text-ink-950" : "text-ink-700 hover:text-ink-950",
                       )}
                     >
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "w-5 shrink-0 font-mono text-[11px] tracking-wide",
-                          active ? "text-brand-600" : "text-ink-400",
-                        )}
-                      >
-                        {item.index}
-                      </span>
-                      <span className="text-2xl font-medium tracking-tight">
-                        {item.label}
-                      </span>
+                      <span>{item.label}</span>
                       {active ? (
-                        <span
-                          aria-hidden="true"
-                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-600"
-                        />
+                        <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent-500" />
                       ) : null}
                     </Link>
                   </li>
@@ -443,24 +449,19 @@ export function SiteHeader() {
                 <Link
                   href="/login"
                   onClick={closeMenu}
-                  className={buttonStyles({
-                    variant: "outline",
-                    size: "md",
-                    fullWidth: true,
-                  })}
+                  className="inline-flex h-11 items-center justify-center rounded-full border border-ink-300 text-sm font-medium text-ink-900 transition-colors duration-150 hover:bg-ink-50"
                 >
                   Log in
                 </Link>
                 <Link
                   href="/register"
                   onClick={closeMenu}
-                  className={buttonStyles({
-                    variant: "primary",
-                    size: "md",
-                    fullWidth: true,
-                  })}
+                  className="group inline-flex h-11 items-center justify-between rounded-full bg-ink-950 pr-1.5 pl-5 text-sm font-medium text-paper transition-colors duration-150 hover:bg-ink-900"
                 >
-                  Get started
+                  <span>Get started</span>
+                  <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-300 text-ink-950">
+                    <IconArrowRight className="h-4 w-4" />
+                  </span>
                 </Link>
               </div>
             </div>
