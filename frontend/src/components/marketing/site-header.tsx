@@ -300,44 +300,6 @@ export function SiteHeader() {
           hidden ? "-translate-y-full" : "translate-y-0",
         )}
       >
-        <div className="h-8 bg-ink-950">
-          <div className="mx-auto flex h-8 w-full max-w-6xl items-center justify-center gap-6 px-6 sm:justify-between">
-            <p className="hidden font-mono text-[11px] tracking-wide text-ink-300 sm:block">
-              Client document portal for bookkeeping firms
-            </p>
-            <Link
-              href="/pricing"
-              className="group relative flex h-8 shrink-0 items-center gap-2.5 bg-accent-100 pr-3 pl-4 text-ink-950 transition-colors duration-150 hover:bg-accent-200 focus-visible:outline-accent-300"
-              aria-label="Flat per-firm pricing from $29/mo — see pricing"
-            >
-              <span
-                aria-hidden="true"
-                className="absolute top-1/2 -left-[5px] h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-ink-950"
-              />
-              <span className="font-mono text-[10px] font-medium tracking-[0.16em] whitespace-nowrap text-ink-600 uppercase">
-                Flat per firm
-              </span>
-              <span
-                aria-hidden="true"
-                className="h-3.5 w-px border-l border-dashed border-ink-400"
-              />
-              <span className="flex items-baseline whitespace-nowrap font-mono text-[11px] text-ink-600">
-                from
-                <span className="mx-0.5 text-[12px] font-semibold text-ink-950">
-                  $29
-                </span>
-                /mo
-              </span>
-              <span
-                aria-hidden="true"
-                className="text-[12px] transition-transform duration-150 group-hover:translate-x-0.5"
-              >
-                →
-              </span>
-            </Link>
-          </div>
-        </div>
-
         <div className="border-b border-ink-200 bg-paper">
           <div className="mx-auto flex h-[60px] w-full max-w-6xl items-center justify-between gap-4 px-6">
             <Link
@@ -422,12 +384,12 @@ export function SiteHeader() {
         </div>
       </header>
 
-      {/* Sheet starts below the header at every width: 32px rail + 60px bar. */}
+      {/* Sheet starts below the 60px header bar. */}
       {open ? (
         <div
           id="mobile-menu"
           tabIndex={-1}
-          className="fixed inset-x-0 top-[92px] bottom-0 z-50 overflow-y-auto overscroll-contain border-t border-ink-200 bg-paper md:hidden"
+          className="fixed inset-x-0 top-[60px] bottom-0 z-50 overflow-y-auto overscroll-contain border-t border-ink-200 bg-paper md:hidden"
         >
           <nav
             aria-label="Mobile"
