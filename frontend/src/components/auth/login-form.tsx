@@ -4,10 +4,11 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AuthInput } from "@/components/auth/auth-input";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { IconArrowRight } from "@/components/ui/icons";
+import { Spinner } from "@/components/ui/spinner";
 import { login } from "@/lib/api/auth";
 import { errorMessage } from "@/lib/api/http";
 
@@ -36,12 +37,15 @@ export function LoginForm() {
 
   return (
     <div>
-      <div className="space-y-1.5">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink-950">
-          Welcome back
+      <div>
+        <p className="font-mono text-[11px] tracking-[0.16em] text-ink-600 uppercase">
+          [ Firm sign in ]
+        </p>
+        <h1 className="mt-3 text-3xl font-semibold tracking-[-0.02em] text-ink-950 sm:text-4xl">
+          Welcome back.
         </h1>
-        <p className="text-sm leading-relaxed text-ink-600">
-          Log in to see what is blocking your closes.
+        <p className="mt-3 text-sm leading-relaxed text-ink-600">
+          Log in to see what’s blocking your closes.
         </p>
       </div>
 
@@ -51,9 +55,9 @@ export function LoginForm() {
         </Alert>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+      <form onSubmit={handleSubmit} className="mt-7 space-y-4">
         <Field label="Email" required>
-          <Input
+          <AuthInput
             type="email"
             name="email"
             autoComplete="email"
@@ -66,7 +70,7 @@ export function LoginForm() {
         </Field>
 
         <Field label="Password" required>
-          <Input
+          <AuthInput
             type="password"
             name="password"
             autoComplete="current-password"
@@ -77,25 +81,34 @@ export function LoginForm() {
           />
         </Field>
 
-        <Button type="submit" size="lg" fullWidth loading={submitting}>
+        <button
+          type="submit"
+          disabled={submitting}
+          aria-busy={submitting || undefined}
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand-700 px-6 text-sm font-medium text-paper transition-colors duration-150 hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          {submitting ? <Spinner size="sm" /> : null}
           {submitting ? "Logging in…" : "Log in"}
-        </Button>
+          {!submitting ? (
+            <IconArrowRight aria-hidden="true" className="h-4 w-4" />
+          ) : null}
+        </button>
       </form>
 
-      <div className="mt-7 space-y-3 border-t border-ink-200 pt-5 text-[13px]">
+      <div className="mt-7 border-t border-ink-200 pt-5 text-[13px]">
         <p className="text-ink-600">
           New to CloseRoom?{" "}
           <Link
             href="/register"
-            className="font-medium text-brand-700 underline-offset-4 transition-colors hover:text-brand-800 hover:underline"
+            className="font-medium text-ink-950 underline decoration-accent-500 decoration-2 underline-offset-4 transition-colors hover:decoration-ink-950"
           >
             Create your firm account
           </Link>
         </p>
-        <p>
+        <p className="mt-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-md py-0.5 font-medium text-ink-600 transition-colors hover:text-ink-950"
+            className="inline-flex items-center gap-1.5 font-medium text-ink-500 transition-colors hover:text-ink-950"
           >
             <span aria-hidden="true">←</span>
             Back to home

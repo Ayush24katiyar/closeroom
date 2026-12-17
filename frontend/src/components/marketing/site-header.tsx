@@ -365,21 +365,19 @@ export function SiteHeader() {
             <div className="hidden items-center gap-2 md:flex">
               <Link
                 href="/login"
-                className="hidden h-9 items-center rounded-full border border-ink-300/80 px-4 text-[13px] font-medium text-ink-700 transition-colors duration-150 hover:border-ink-400 hover:bg-ink-50 hover:text-ink-950 lg:inline-flex"
+                className="hidden h-9 items-center rounded-full border border-brand-200 bg-brand-50 px-4 text-[13px] font-medium text-brand-800 transition-colors duration-150 hover:border-brand-300 hover:bg-brand-100 lg:inline-flex"
               >
                 Log in
               </Link>
               <Link
                 href="/register"
-                className="group inline-flex h-9 items-center gap-2 rounded-full bg-ink-950 pr-1 pl-4 text-[13px] font-medium text-paper transition-colors duration-150 hover:bg-ink-900"
+                className="group inline-flex h-9 items-center gap-1.5 rounded-full bg-brand-700 pr-3.5 pl-4 text-[13px] font-medium text-paper transition-colors duration-150 hover:bg-brand-800"
               >
                 <span>Get started</span>
-                <span
+                <IconArrowRight
                   aria-hidden="true"
-                  className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-300 text-ink-950 transition-transform duration-200 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none"
-                >
-                  <IconArrowRight className="h-3.5 w-3.5" />
-                </span>
+                  className="h-3.5 w-3.5 transition-transform duration-200 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none"
+                />
               </Link>
             </div>
 
@@ -449,19 +447,20 @@ export function SiteHeader() {
                 <Link
                   href="/login"
                   onClick={closeMenu}
-                  className="inline-flex h-11 items-center justify-center rounded-full border border-ink-300 text-sm font-medium text-ink-900 transition-colors duration-150 hover:bg-ink-50"
+                  className="inline-flex h-11 items-center justify-center rounded-full border border-brand-200 bg-brand-50 text-sm font-medium text-brand-800 transition-colors duration-150 hover:border-brand-300 hover:bg-brand-100"
                 >
                   Log in
                 </Link>
                 <Link
                   href="/register"
                   onClick={closeMenu}
-                  className="group inline-flex h-11 items-center justify-between rounded-full bg-ink-950 pr-1.5 pl-5 text-sm font-medium text-paper transition-colors duration-150 hover:bg-ink-900"
+                  className="group inline-flex h-11 items-center justify-center gap-2 rounded-full bg-brand-700 px-5 text-sm font-medium text-paper transition-colors duration-150 hover:bg-brand-800"
                 >
                   <span>Get started</span>
-                  <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-300 text-ink-950">
-                    <IconArrowRight className="h-4 w-4" />
-                  </span>
+                  <IconArrowRight
+                    aria-hidden="true"
+                    className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none"
+                  />
                 </Link>
               </div>
             </div>
