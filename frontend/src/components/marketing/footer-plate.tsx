@@ -1,7 +1,8 @@
 /**
  * Decorative closing plate for the footer: a ruled moon, layered night clouds
  * and a small flock of paper planes drifting toward it. Hand-built SVG, purely
- * ornamental, and hidden from assistive tech.
+ * ornamental, and hidden from assistive tech. On lg+ it fills the footer canvas
+ * behind the closing content; below lg it renders as a 230–300px band.
  */
 const STARS: {
   x: number;
@@ -78,7 +79,7 @@ export function FooterPlate() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none relative h-[230px] select-none overflow-hidden sm:h-[300px] lg:h-[360px]"
+      className="pointer-events-none relative h-[230px] select-none overflow-hidden sm:h-[300px] lg:h-full"
     >
       <svg
         viewBox="0 0 1600 520"
