@@ -45,7 +45,7 @@ export function ClosePulse({
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(to_bottom,transparent_0px,transparent_31px,rgba(247,244,236,0.04)_31px,rgba(247,244,236,0.04)_32px)]"
+        className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(to_bottom,transparent_0px,transparent_31px,var(--ledger-rule-on-dark)_31px,var(--ledger-rule-on-dark)_32px)]"
       />
       <div
         aria-hidden="true"

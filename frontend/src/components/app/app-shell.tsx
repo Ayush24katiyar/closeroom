@@ -65,7 +65,7 @@ function LedgerBackdrop() {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
-      <div className="absolute inset-0 bg-[repeating-linear-gradient(to_bottom,transparent_0px,transparent_31px,rgba(28,26,22,0.035)_31px,rgba(28,26,22,0.035)_32px)]" />
+      <div className="absolute inset-0 bg-[repeating-linear-gradient(to_bottom,transparent_0px,transparent_31px,var(--ledger-rule)_31px,var(--ledger-rule)_32px)]" />
     </div>
   );
 }

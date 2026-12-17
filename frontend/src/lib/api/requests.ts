@@ -13,6 +13,7 @@ export interface ListRequestsParams {
   status?: RequestStatus;
   limit?: number;
   offset?: number;
+  signal?: AbortSignal;
 }
 
 export interface CreateRequestInput {
@@ -40,6 +41,7 @@ export function listRequests(
       limit: params.limit,
       offset: params.offset,
     },
+    signal: params.signal,
   });
 }
 

@@ -105,7 +105,7 @@ export function DashboardView() {
       const [summaryResult, requestsResult, auditResult] =
         await Promise.allSettled([
           getDashboardSummary(controller.signal),
-          listRequests({ limit: 50 }),
+          listRequests({ limit: 50, signal: controller.signal }),
           listAuditLogs({ limit: 6 }, controller.signal),
         ]);
 

@@ -88,6 +88,10 @@
 @layer base {
   :root {
     color-scheme: light;
+
+    /* Ledger rules — derived from tokens for ruled surfaces */
+    --ledger-rule: color-mix(in oklab, var(--color-ink-950) 3.5%, transparent);
+    --ledger-rule-on-dark: color-mix(in oklab, var(--color-paper) 4%, transparent);
   }
 
   html {

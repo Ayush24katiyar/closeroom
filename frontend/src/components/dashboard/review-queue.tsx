@@ -85,10 +85,10 @@ export function ReviewQueue({ blockers }: { blockers: CloseBlockerItem[] }) {
           {queue.length > 5 ? (
             <div className="border-t border-ink-100 px-4 py-2.5 sm:px-5">
               <Link
-                href="/requests?status=in_progress"
+                href="/requests"
                 className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 underline-offset-4 hover:underline"
               >
-                View all open requests
+                View all requests
                 <IconArrowRight
                   aria-hidden="true"
                   className="h-3 w-3"
