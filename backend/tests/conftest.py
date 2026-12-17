@@ -29,6 +29,7 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 
 import asyncpg
+import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
@@ -100,6 +101,23 @@ async def test_database() -> AsyncIterator[TestDatabase]:
             await admin.execute(f'DROP DATABASE IF EXISTS "{db_name}" WITH (FORCE)')
         finally:
             await admin.close()
+
+
+@pytest.fixture(autouse=True)
+def disable_email_dns_validation(monkeypatch) -> None:
+    """Keep the suite offline: tests that exercise DNS opt back in explicitly."""
+    monkeypatch.setattr(settings, "email_dns_validation", False)
+
+
+@pytest.fixture(autouse=True)
+def disable_rate_limiting(monkeypatch) -> None:
+    """Tests are rate-limit free unless they explicitly opt in."""
+    from app.core.rate_limit import reset_rate_limits
+
+    monkeypatch.setattr(settings, "rate_limit_enabled", False)
+    reset_rate_limits()
+    yield
+    reset_rate_limits()
 
 
 @pytest_asyncio.fixture(autouse=True, loop_scope="session")

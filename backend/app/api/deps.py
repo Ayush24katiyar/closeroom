@@ -12,11 +12,12 @@ from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.errors import UnauthorizedError
+from app.core.errors import AppError, ForbiddenError, UnauthorizedError
 from app.core.security import decode_access_token
 from app.db.session import get_db
 from app.models.firm import Firm
 from app.models.user import User
+from app.services import billing_service
 
 
 @dataclass
@@ -56,7 +57,39 @@ async def get_current_auth(
     user = await session.get(User, user_id)
     if user is None or user.firm_id != firm_id:
         raise UnauthorizedError("Invalid or expired session.")
+    if int(payload.get("ver", 0)) != int(user.token_version or 0):
+        raise UnauthorizedError("Invalid or expired session.")
     firm = await session.get(Firm, firm_id)
     if firm is None:
         raise UnauthorizedError("Invalid or expired session.")
     return AuthContext(user=user, firm=firm)
+
+
+async def get_verified_auth(auth: AuthContext = Depends(get_current_auth)) -> AuthContext:
+    if auth.user.email_verified_at is None:
+        raise ForbiddenError(
+            "Verify your email address to continue.", code="email_not_verified"
+        )
+    return auth
+
+
+def require_entitlement(feature: str):
+    """Dependency factory: verified auth plus a server-side active entitlement."""
+
+    async def dependency(
+        auth: AuthContext = Depends(get_verified_auth),
+        session: AsyncSession = Depends(get_db),
+    ) -> AuthContext:
+        if not settings.billing_enabled:
+            return auth
+        if not await billing_service.has_entitlement(
+            session, auth.firm.id, feature
+        ):
+            raise AppError(
+                "An active subscription is required to use this feature.",
+                status_code=402,
+                code="entitlement_required",
+            )
+        return auth
+
+    return dependency

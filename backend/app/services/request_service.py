@@ -372,6 +372,7 @@ async def approve_item(
         request.status = RequestStatus.COMPLETE.value
         request.completed_at = now
         await cancel_request_reminders(session, request_id=request.id)
+        await UploadTokenRepository(session).revoke_for_request(request.id, now)
         await record_audit(
             session,
             firm_id=firm_id,

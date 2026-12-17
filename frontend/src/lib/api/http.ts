@@ -139,9 +139,18 @@ function errorFromResponse(
         ? record.message.trim()
         : null;
 
-    // FastAPI validation errors put a generic string in `detail` and the
-    // useful field messages in `errors`, so prefer `errors` when present.
-    message = errorsMessage ?? detailMessage ?? plainMessage ?? message;
+    // Two shapes: FastAPI RequestValidationError has a generic string
+    // `detail` plus an `errors` array of field messages (prefer `errors`);
+    // AppError has a human `detail` plus an `errors` details object (prefer
+    // `detail`, since the object is raw metadata rather than a message).
+    const detailIsNonEmptyString =
+      typeof record.detail === "string" && record.detail.trim().length > 0;
+    const hasErrorsDetailsObject =
+      record.errors != null && !Array.isArray(record.errors);
+    message =
+      detailIsNonEmptyString && hasErrorsDetailsObject
+        ? (detailMessage ?? errorsMessage ?? plainMessage ?? message)
+        : (errorsMessage ?? detailMessage ?? plainMessage ?? message);
   } else if (typeof data === "string" && data.trim() && data.length <= 300) {
     message = data.trim();
   } else if (!data && rawText.trim() && rawText.trim().length <= 300) {

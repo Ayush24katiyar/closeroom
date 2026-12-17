@@ -32,6 +32,10 @@ _VERIFICATION_COPY: dict[str, tuple[str, str]] = {
         "Reset your CloseRoom password",
         "Reset your password",
     ),
+    "reauth": (
+        "Confirm it's you - CloseRoom",
+        "Confirm it's you",
+    ),
 }
 
 
@@ -47,10 +51,12 @@ async def queue_email(
     related_id: UUID | None = None,
 ) -> EmailOutbox:
     """Add an outbox row and flush (caller commits)."""
+    safe_to_email = to_email.replace("\r", " ").replace("\n", " ")
+    safe_subject = subject.replace("\r", " ").replace("\n", " ")
     email = EmailOutbox(
         firm_id=firm_id,
-        to_email=to_email,
-        subject=subject[:300],
+        to_email=safe_to_email,
+        subject=safe_subject[:300],
         body=body,
         kind=kind[:40],
         related_type=related_type,
@@ -58,7 +64,9 @@ async def queue_email(
     )
     session.add(email)
     await session.flush()
-    logger.info("email queued kind=%s to=%s subject=%s", kind, to_email, email.subject)
+    logger.info(
+        "email queued kind=%s to=%s subject=%s", kind, safe_to_email, email.subject
+    )
     return email
 
 
@@ -282,6 +290,7 @@ async def process_pending_emails(
             failed += 1
         else:
             email.sent_at = now
+            email.body = "[redacted after sending]"
             sent += 1
     await session.flush()
     return {"sent": sent, "failed": failed}

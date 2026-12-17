@@ -35,6 +35,7 @@ async def make_firm_user(db_session):
         email=f"owner-{uuid.uuid4().hex[:10]}@example.com",
         password_hash="test-hash",
         full_name="Test Owner",
+        email_verified_at=datetime.now(timezone.utc),
     )
     db_session.add(user)
     await db_session.commit()
@@ -116,7 +117,7 @@ async def get_audits(db_session, *, firm_id, action=None, entity_id=None):
 
 
 def extract_upload_token(body: str) -> str:
-    pattern = re.escape(settings.frontend_url.rstrip("/")) + r"/upload/([A-Za-z0-9_\-]+)"
+    pattern = re.escape(settings.frontend_url.rstrip("/")) + r"/upload#([A-Za-z0-9_\-]+)"
     match = re.search(pattern, body)
     assert match is not None, f"no upload URL in email body: {body!r}"
     return match.group(1)
@@ -135,7 +136,7 @@ async def test_manual_reminder_success(api_client, db_session):
 
     send = await api_client.post(f"/requests/{request_id}/send", headers=headers)
     assert send.status_code == 200
-    raw_primary = send.json()["upload_url"].rsplit("/", 1)[-1]
+    raw_primary = send.json()["upload_url"].rsplit("#", 1)[-1]
     scheduled_before = await get_reminders(db_session, request_id)
     assert len(scheduled_before) == 2
     assert all(r.status == "scheduled" for r in scheduled_before)

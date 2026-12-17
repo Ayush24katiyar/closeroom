@@ -20,6 +20,7 @@ export interface UpdateProfileInput {
 export interface ChangePasswordInput {
   current_password: string;
   new_password: string;
+  code?: string;
 }
 
 export interface ForgotPasswordInput {
@@ -35,6 +36,7 @@ export interface ResetPasswordInput {
 export interface RequestEmailChangeInput {
   new_email: string;
   current_password: string;
+  code?: string;
 }
 
 export interface GooglePending {
@@ -121,6 +123,10 @@ export function verifyEmail(code: string): Promise<AuthResponse> {
 
 export async function resendVerification(): Promise<void> {
   await apiFetch<void>("/auth/email/verify/request", { method: "POST" });
+}
+
+export async function requestReauth(): Promise<void> {
+  await apiFetch<void>("/auth/reauth/request", { method: "POST" });
 }
 
 export function getGooglePending(): Promise<GooglePending> {

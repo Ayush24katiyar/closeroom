@@ -17,5 +17,9 @@ def hash_token(raw: str) -> str:
 
 
 def build_upload_url(raw_token: str) -> str:
-    """Public frontend URL the client opens to see the checklist and upload files."""
-    return f"{settings.frontend_url.rstrip('/')}/upload/{raw_token}"
+    """Public frontend URL the client opens to see the checklist and upload files.
+
+    The token lives in the URL fragment so browsers never send it to servers,
+    access logs or ``Referer`` headers.
+    """
+    return f"{settings.frontend_url.rstrip('/')}/upload#{raw_token}"

@@ -1,6 +1,7 @@
 """Auth business logic: register a firm + owner, log in, build auth responses."""
 
 import logging
+import secrets
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Literal
@@ -18,9 +19,11 @@ from app.repositories.verification_repo import VerificationRepository
 from app.schemas.auth import AuthResponse, FirmOut, UserOut
 from app.services.audit_service import record_audit
 from app.services.email_service import send_verification_code_email
+from app.services.email_validation import validate_deliverable_email
 from app.services.verification_service import (
     INVALID_CODE_MESSAGE,
     PURPOSE_CHANGE_EMAIL,
+    PURPOSE_REAUTH,
     PURPOSE_RESET_PASSWORD,
     PURPOSE_VERIFY_EMAIL,
     issue_code,
@@ -30,6 +33,15 @@ from app.services.verification_service import (
 logger = logging.getLogger(__name__)
 
 _INVALID_CREDENTIALS = "Invalid email or password."
+_dummy_password_hash_cache: str | None = None
+
+
+def _dummy_password_hash() -> str:
+    """Cached argon2 hash used to equalize timing for unknown/Google-only accounts."""
+    global _dummy_password_hash_cache
+    if _dummy_password_hash_cache is None:
+        _dummy_password_hash_cache = hash_password(secrets.token_hex(16))
+    return _dummy_password_hash_cache
 
 
 def _invalid_code_error() -> AppError:
@@ -88,6 +100,7 @@ async def register(
         raise AppError(
             "Full name must not be blank.", status_code=422, code="validation_error"
         )
+    await validate_deliverable_email(normalized_email)
     users = UserRepository(session)
     if await users.get_by_email(normalized_email) is not None:
         raise ConflictError("An account with this email already exists.")
@@ -129,11 +142,10 @@ async def login(
     password: str,
 ) -> AuthResponse:
     user = await UserRepository(session).get_by_email(normalize_email(email))
-    if (
-        user is None
-        or user.password_hash is None
-        or not verify_password(password, user.password_hash)
-    ):
+    if user is None or user.password_hash is None:
+        verify_password(password, _dummy_password_hash())
+        raise UnauthorizedError(_INVALID_CREDENTIALS)
+    if not verify_password(password, user.password_hash):
         raise UnauthorizedError(_INVALID_CREDENTIALS)
     firm = await FirmRepository(session).get_by_id(user.firm_id)
     if firm is None:
@@ -172,17 +184,27 @@ async def change_password(
     user: User,
     current_password: str,
     new_password: str,
+    code: str = "",
 ) -> None:
-    if user.has_password and (
-        not current_password
-        or not verify_password(current_password, user.password_hash or "")
-    ):
-        raise AppError(
-            "Current password is incorrect.",
-            status_code=400,
-            code="invalid_password",
+    if user.has_password:
+        if not current_password or not verify_password(
+            current_password, user.password_hash or ""
+        ):
+            raise AppError(
+                "Current password is incorrect.",
+                status_code=400,
+                code="invalid_password",
+            )
+    else:
+        await verify_code(
+            session,
+            user_id=user.id,
+            email=user.email,
+            purpose=PURPOSE_REAUTH,
+            code=code,
         )
     user.password_hash = hash_password(new_password)
+    user.token_version = int(user.token_version or 0) + 1
     await record_audit(
         session,
         firm_id=user.firm_id,
@@ -197,6 +219,7 @@ async def change_password(
 async def forgot_password(session: AsyncSession, *, email: str) -> None:
     user = await UserRepository(session).get_by_email(normalize_email(email))
     if user is None:
+        hash_password(secrets.token_hex(16))
         return
     await _queue_verification_email(
         session,
@@ -225,6 +248,7 @@ async def reset_password(
         code=code,
     )
     user.password_hash = hash_password(new_password)
+    user.token_version = int(user.token_version or 0) + 1
     await record_audit(
         session,
         firm_id=user.firm_id,
@@ -242,8 +266,10 @@ async def request_email_change(
     user: User,
     new_email: str,
     current_password: str,
+    code: str = "",
 ) -> None:
     target = normalize_email(new_email)
+    await validate_deliverable_email(target)
     if target == user.email:
         raise AppError(
             "That is already your email address.",
@@ -252,14 +278,22 @@ async def request_email_change(
         )
     if await UserRepository(session).get_by_email(target) is not None:
         raise ConflictError("An account with this email already exists.")
-    if user.has_password and (
-        not current_password
-        or not verify_password(current_password, user.password_hash or "")
-    ):
-        raise AppError(
-            "Current password is incorrect.",
-            status_code=400,
-            code="invalid_password",
+    if user.has_password:
+        if not current_password or not verify_password(
+            current_password, user.password_hash or ""
+        ):
+            raise AppError(
+                "Current password is incorrect.",
+                status_code=400,
+                code="invalid_password",
+            )
+    else:
+        await verify_code(
+            session,
+            user_id=user.id,
+            email=user.email,
+            purpose=PURPOSE_REAUTH,
+            code=code,
         )
     await _queue_verification_email(
         session, user=user, to_email=target, purpose=PURPOSE_CHANGE_EMAIL
@@ -310,6 +344,12 @@ async def request_email_verification(session: AsyncSession, *, user: User) -> No
         )
     await _queue_verification_email(
         session, user=user, to_email=user.email, purpose=PURPOSE_VERIFY_EMAIL
+    )
+
+
+async def request_reauth_code(session: AsyncSession, *, user: User) -> None:
+    await _queue_verification_email(
+        session, user=user, to_email=user.email, purpose=PURPOSE_REAUTH
     )
 
 

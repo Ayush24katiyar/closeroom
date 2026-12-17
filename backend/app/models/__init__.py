@@ -1,6 +1,7 @@
 """Importing this package registers every ORM model on ``Base.metadata``."""
 
 from app.models.audit import AuditLog
+from app.models.billing import BillingCustomer, StripeEvent, Subscription
 from app.models.client import Client
 from app.models.email import EmailOutbox
 from app.models.firm import Firm
@@ -14,6 +15,7 @@ from app.models.verification import VerificationCode
 
 __all__ = [
     "AuditLog",
+    "BillingCustomer",
     "ChecklistTemplate",
     "Client",
     "DocumentRequest",
@@ -21,6 +23,8 @@ __all__ = [
     "Firm",
     "Reminder",
     "RequestItem",
+    "StripeEvent",
+    "Subscription",
     "TemplateItem",
     "Upload",
     "UploadToken",

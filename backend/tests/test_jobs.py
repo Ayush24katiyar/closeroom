@@ -113,7 +113,7 @@ async def test_run_sends_due_reminder_and_commits(db_session, test_database):
         assert email.related_type == "document_request"
         assert email.related_id == request.id
         assert request.title in email.subject
-        assert "/upload/" in email.body
+        assert "/upload#" in email.body
         assert "Outstanding documents to upload: 1" in email.body
 
         tokens = list(

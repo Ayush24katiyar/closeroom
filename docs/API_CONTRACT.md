@@ -25,14 +25,14 @@ All endpoints below are relative to **`/api/v1`** (e.g. `GET /api/v1/health`).
 
 Two equivalent transports:
 
-1. **Session cookie** `closeroom_session` — set by `POST /auth/register` and `POST /auth/login`, cleared by `POST /auth/logout`. Attributes: `HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` only when `COOKIE_SECURE=true`, `Max-Age = ACCESS_TOKEN_EXPIRE_MINUTES * 60` (default 604800 s = 7 days).
+1. **Session cookie** `closeroom_session` — set by `POST /auth/register`, `POST /auth/login` and `POST /auth/password/change` (reissue after a reauth/password change), cleared by `POST /auth/logout`. Attributes: `HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` only when `COOKIE_SECURE=true`, `Max-Age = ACCESS_TOKEN_EXPIRE_MINUTES * 60` (default 604800 s = 7 days). `GET /auth/me` does not set a cookie.
 2. **Bearer header** — `Authorization: Bearer <access_token>` (the token returned inside the cookie; useful for scripts/tests).
 
-Cookie wins when both are present. Tokens are JWTs (HS256, `SECRET_KEY`) with claims `sub` (user id), `firm` (firm id), `iat`, `exp`.
+Cookie wins when both are present. Tokens are JWTs (HS256, `SECRET_KEY`) with claims `sub` (user id), `firm` (firm id), `ver` (user `token_version`), `iat`, `exp`. Logout increments `token_version`, invalidating all existing tokens for that user.
 
 The frontend must call the API with credentials enabled (`fetch(..., {credentials: "include"})`); CORS allows `FRONTEND_URL` (default `http://localhost:3000`) and `http://127.0.0.1:3000` with credentials.
 
-Authenticated routers use `auth: AuthContext = Depends(get_current_auth)` from `app/api/deps.py`; `auth.user` is the `User` row, `auth.firm` the `Firm` row.
+Authenticated routers use `AuthContext` from `app/api/deps.py` (`auth.user` is the `User` row, `auth.firm` the `Firm` row). Private business routes are gated by `require_entitlement("core")`, which depends on `get_verified_auth`: an authenticated user whose `email_verified_at` is null receives `403 email_not_verified`; when `BILLING_ENABLED=true`, a firm without an active entitlement receives `402 entitlement_required`.
 
 ### 1.2 Error format
 
@@ -48,13 +48,16 @@ Every error response has this body:
 | HTTP | `code` | Raised by | Meaning |
 |---|---|---|---|
 | 400 | `bad_request` | `AppError` | Generic domain error. |
+| 400 | `invalid_file_type` | `InvalidFileTypeError` | Upload extension not in `ALLOWED_UPLOAD_EXTENSIONS`, contents unverifiable, or contents do not match the extension. |
+| 400 | `invalid_code` | `AppError` | Verification / reauth / reset code is invalid, expired, consumed or locked out. |
 | 401 | `unauthorized` | `UnauthorizedError` | Missing, invalid or expired session; bad login credentials. |
+| 402 | `entitlement_required` | `require_entitlement` | Billing is enabled and the firm has no active subscription entitlement. |
 | 403 | `forbidden` | `ForbiddenError` | Authenticated but not permitted. |
-| 404 | `not_found` | `NotFoundError` | Missing resource in the caller's firm; unknown upload token; missing template/client referenced in a body. |
+| 403 | `email_not_verified` | `get_verified_auth` | Authenticated user has not verified their email address. |
+| 404 | `not_found` | `NotFoundError` | Missing resource in the caller's firm; unknown/blank or closed upload link; missing template/client referenced in a body. |
 | 409 | `conflict` | `ConflictError` | State conflict: duplicate email, invalid status transition, client still has requests. |
 | 410 | `gone` | `GoneError` | Upload token expired or revoked. |
 | 413 | `file_too_large` | `FileTooLargeError` | Upload larger than `MAX_UPLOAD_BYTES` (20 MiB default). |
-| 415 | `unsupported_file_type` | `UnsupportedFileTypeError` | Extension not in `ALLOWED_UPLOAD_EXTENSIONS`. |
 | 422 | `validation_error` | FastAPI validation or `AppError(..., status_code=422, code="validation_error")` | Invalid request body/query/path, or a domain precondition on the payload (e.g. "Client has no contact email."). |
 
 Feature builders raise `AppError` subclasses from `app.core.errors`; the handler in
@@ -103,9 +106,15 @@ Mirrors `app/schemas/`. Field names are exact JSON keys. `?` marks nullable fiel
 |---|---|
 | `RegisterRequest` | `firm_name` (1–200), `full_name` (1–200), `email` (email), `password` (8–128) |
 | `LoginRequest` | `email` (email), `password` (non-empty) |
-| `UserOut` | `id`, `email`, `full_name`, `role`, `firm_id` |
+| `UserOut` | `id`, `email`, `full_name`, `role`, `firm_id`, `email_verified`, `has_password`, `google_connected` |
 | `FirmOut` | `id`, `name` |
 | `AuthResponse` | `user: UserOut`, `firm: FirmOut` |
+| `UpdateProfileRequest` | `full_name` (1–200) |
+| `ChangePasswordRequest` | `current_password` (default `""`), `new_password` (8–128), `code` (default `""`) |
+| `ForgotPasswordRequest` | `email` (email) |
+| `ResetPasswordRequest` | `email` (email), `code`, `new_password` (8–128) |
+| `RequestEmailChangeRequest` | `new_email` (email), `current_password` (default `""`), `code` (default `""`) |
+| `ConfirmCodeRequest` | `code` |
 
 ### Clients (`app/schemas/client.py`)
 | DTO | Fields |
@@ -180,16 +189,26 @@ The same health check is also served at the API root `GET /health` (outside `/ap
 
 | Method | Path | Auth | Request | Success | Errors |
 |---|---|---|---|---|---|
-| POST | `/auth/register` | no | `RegisterRequest` | `201 AuthResponse` + `Set-Cookie` | `409 conflict` email already registered; `422` |
-| POST | `/auth/login` | no | `LoginRequest` | `200 AuthResponse` + `Set-Cookie` | `401 unauthorized` (unknown email or wrong password; detail `"Invalid email or password."`); `422` |
+| POST | `/auth/register` | no | `RegisterRequest` | `201 AuthResponse` + `Set-Cookie` | `409 conflict` email already registered; `422`; `429 rate_limited` |
+| POST | `/auth/login` | no | `LoginRequest` | `200 AuthResponse` + `Set-Cookie` | `401 unauthorized` (unknown email or wrong password; detail `"Invalid email or password."`); `422`; `429 rate_limited` |
 | POST | `/auth/logout` | no (idempotent) | — | `204` + cookie cleared | — |
-| GET | `/auth/me` | yes | — | `200 AuthResponse` | `401` |
+| GET | `/auth/me` | yes | — | `200 AuthResponse` (no `Set-Cookie`) | `401` |
+| PATCH | `/auth/me` | yes | `UpdateProfileRequest` | `200 AuthResponse` | `401`, `422` |
+| POST | `/auth/password/change` | yes | `ChangePasswordRequest` | `204` + `Set-Cookie` | `400 invalid_password` / `400 invalid_code`; `422` |
+| POST | `/auth/password/forgot` | no | `ForgotPasswordRequest` | `204` (always, even unknown email) | `422`, `429 rate_limited` |
+| POST | `/auth/password/reset` | no | `ResetPasswordRequest` | `204` | `400 invalid_code`; `422`, `429 rate_limited` |
+| POST | `/auth/email/request` | yes | `RequestEmailChangeRequest` | `204` | `400 invalid_password` / `400 invalid_code`; `409 conflict`; `422`; `429 rate_limited` |
+| POST | `/auth/email/confirm` | yes | `ConfirmCodeRequest` | `200 AuthResponse` | `400 invalid_code`; `422`, `429 rate_limited` |
+| POST | `/auth/reauth/request` | verified | — | `204` | `403 email_not_verified`; `429 rate_limited` |
+| POST | `/auth/email/verify/request` | yes | — | `204` | `409 conflict` if already verified; `429 rate_limited` |
+| POST | `/auth/email/verify/confirm` | yes | `ConfirmCodeRequest` | `200 AuthResponse` | `400 invalid_code`; `422`, `429 rate_limited` |
 
 Rules:
-- Register creates the firm (`Firm.name = firm_name`) and the first user (`role = "owner"`, `email` stored via `normalize_email()`, argon2 password hash) together. Email uniqueness is global (case-insensitive); duplicate → `409 conflict` (`code: "conflict"`).
-- Login lookup must apply `normalize_email()` to the submitted email before querying users.
+- Register creates the firm (`Firm.name = firm_name`) and the first user (`role = "owner"`, `email` stored via `normalize_email()`, argon2 password hash) together and queues a 6-digit verification code (`kind = "verify_email"`). Email uniqueness is global (case-insensitive); duplicate → `409 conflict` (`code: "conflict"`). Signup email domains are DNS-checked unless `EMAIL_DNS_VALIDATION=false`.
+- Login lookup must apply `normalize_email()` to the submitted email before querying users. Unverified users can log in and call `/auth/me` but business routes return `403 email_not_verified` until they confirm via `/auth/email/verify/confirm`.
 - `UserOut.email` is always lowercase. `AuthResponse.firm` is the user's firm.
-- Register / login / me issue the cookie with `set_auth_cookie(response, token)` from `app/api/cookies.py`; the token is `create_access_token(user.id, firm.id)`. Logout uses `clear_auth_cookie(response)`.
+- Register / login / password change issue the cookie with `set_auth_cookie(response, token)` from `app/api/cookies.py`; the token is `create_access_token(user.id, firm.id, token_version=user.token_version)`. `GET /auth/me` never sets a cookie. Logout bumps `token_version` and uses `clear_auth_cookie(response)`.
+- Verification/reauth/reset codes are 6 digits, stored hashed, expire after 10 minutes, allow 5 failed attempts, and enforce a 60 second resend cooldown (`429 rate_limited`).
 - Audit: `user.registered` (see §4).
 
 ### 3.3 Clients (builder B — router prefix `/clients`)
@@ -270,7 +289,7 @@ All require auth and are firm-scoped. Every endpoint returning a request returns
 - Token: revoke all active tokens for the request (`revoked_at = now`), then issue a fresh one via `upload_token_service.issue_upload_token` (expires `now + UPLOAD_TOKEN_EXPIRE_HOURS`, default 336 h = 14 days). So only the newest link works after a re-send.
 - Email: `send_magic_link_email(...)` with `firm_id=request.firm_id, related_id=request.id` (and optional `related_type`, default `"document_request"`) → outbox row `kind = "magic_link"`, `firm_id = request.firm_id`, `related_type = "document_request"`, `related_id = request.id`, `to_email = client.contact_email`, `outstanding_count` = number of items with status `pending` or `changes_requested`.
 - Reminders: `schedule_request_reminders(session, request=request, recipient_email=client.contact_email)` — cancels previously scheduled ones and creates future ones from `due_date` (`before_due` at `due_date − REMINDER_DAYS_BEFORE` days 09:00 UTC; `overdue` at `due_date + REMINDER_DAYS_OVERDUE` days 09:00 UTC; only entries still in the future; none when `due_date` is null).
-- Audit `request.sent`. Respond `{request, upload_url, expires_at}` where `upload_url = "{FRONTEND_URL}/upload/{raw_token}"`.
+- Audit `request.sent`. Respond `{request, upload_url, expires_at}` where `upload_url = "{FRONTEND_URL}/upload#{raw_token}"`.
 
 **POST /requests/{request_id}/items/{item_id}/approve**
 - `item_id` must be an item of this request → else `404`.
@@ -297,24 +316,30 @@ All require auth and are firm-scoped. Every endpoint returning a request returns
 
 ### 3.6 Public uploads (builder D — router prefix `/public`, **no auth**)
 
-Magic-link endpoints keyed by the raw token in the path. Resolve the token with
-`resolve_active_token(session, token)`; it raises `404 not_found` (unknown) or
-`410 gone` (revoked or expired). Both errors keep the standard JSON error body.
+Magic-link endpoints. The raw token is sent in the `X-Upload-Token` header, never in the
+URL path, so it never appears in access logs or `Referer` headers. A missing/blank
+header is treated as an unknown token. Resolution uses `resolve_token` followed by an
+open-request check and `ensure_token_active`: unknown/blank token, or a token whose
+request is not in `sent`/`in_progress` (draft, complete, cancelled), returns
+`404 {"detail":"Upload link is invalid.","code":"not_found"}`; a revoked or expired
+token for an open request returns `410 gone`. Closed requests deliberately return the
+same `404` as unknown links so the link's past existence is not leaked. Errors keep the
+standard JSON error body.
 
 | Method | Path | Request | Success | Errors |
 |---|---|---|---|---|
-| GET | `/public/{token}` | — | `200 PublicUploadPageOut` | `404`, `410` |
-| POST | `/public/{token}/items/{item_id}/uploads` | `multipart/form-data`: `file` (required file), `uploader_name` (optional text ≤ 200) | `201 UploadOut` | `404`, `409`, `410`, `413`, `415`, `422` |
+| GET | `/public/upload` | header `X-Upload-Token` (required) | `200 PublicUploadPageOut` | `404`, `410` |
+| POST | `/public/upload/items/{item_id}/uploads` | header `X-Upload-Token` (required); `multipart/form-data`: `file` (required file), `uploader_name` (optional text ≤ 200) | `201 UploadOut` | `400`, `404`, `409`, `410`, `413`, `422` |
 
-**GET /public/{token}**
-- Resolve token → `404` / `410`. Load the request with client, firm, items (by `position` asc) and each item's uploads (`created_at` asc). Update `token.last_used_at = now`.
+**GET /public/upload**
+- Resolve token → `404` (missing/unknown/closed request) / `410` (revoked or expired). Load the request with client, firm, items (by `position` asc) and each item's uploads (`created_at` asc). Update `token.last_used_at = now`.
 - `firm_name = firm.name`, `client_name = client.name`, `request_title = request.title`, `period_label`, `due_date`, `expires_at = token.expires_at`, `is_expired = false` (expired tokens produce `410`, so a returned page is never expired), `request_status = request.status`, `can_upload = request.status in {"sent", "in_progress"}`, `items[]` with `{id, label, description, required, status, review_note, uploads}`.
-- The `upload_url` sent to clients is `{FRONTEND_URL}/upload/{raw_token}`; the frontend page at `/upload/[token]` reads the token from the URL path and calls `GET /public/{token}`.
+- The `upload_url` sent to clients is `{FRONTEND_URL}/upload#{raw_token}` (token in the URL fragment). The frontend page at `/upload` reads the token from the fragment and sends it to `GET /public/upload` in the `X-Upload-Token` header.
 
-**POST /public/{token}/items/{item_id}/uploads**
-- Resolve token → `410` / `404`. Request must be in `sent` or `in_progress` → else `409 conflict`. `item_id` must belong to the token's request → `404`.
+**POST /public/upload/items/{item_id}/uploads**
+- Resolve token → `404` (missing/unknown/closed request) / `410` (revoked or expired). `item_id` must belong to the token's request → `404`.
 - Item status must not be `approved` → `409 conflict`.
-- Store via `storage_service.store_upload(file, firm_id=request.firm_id, request_id=request.id, item_id=item.id)` → `415 unsupported_file_type` (extension not allowed, including extensionless files) or `413 file_too_large` before anything is written.
+- Store via `storage_service.store_upload(file, firm_id=request.firm_id, request_id=request.id, item_id=item.id)` → `400 invalid_file_type` (extension not allowed including extensionless files, contents unverifiable, or contents do not match the extension) or `413 file_too_large` before anything is written.
 - Insert an `Upload` row with the `StoredFile` fields (`firm_id`, `client_id = request.client_id`, `request_id`, `request_item_id = item.id`, `original_filename`, `stored_name`, `storage_path`, `content_type`, `size_bytes`, `sha256`) and `uploader_name` (trimmed; empty → `null`). If flushing the row fails, delete the stored file and re-raise.
 - Item: `status = "uploaded"`, `uploaded_at = now`, `approved_at = null`; `review_note` is left untouched. Uploads are append-only (a new file is a new row; earlier uploads stay attached to the item). If the request was `sent` → `in_progress`. Update `token.last_used_at = now`.
 - Audit `upload.created` with `actor_type = "client"`, `actor_user_id = null`: `entity_type = "upload"`, `entity_id = upload.id`, `details = {"request_id", "request_item_id", "original_filename", "size_bytes", "uploader_name"}`.
@@ -366,6 +391,16 @@ Definitions (firm-scoped; `today` = current UTC date):
 | GET | `/audit` | yes | `entity_type?` (string), `entity_id?` (UUID), `limit`, `offset` | `200 AuditList` |
 
 - Firm-scoped via `AuditRepository.list(...)`; ordered `created_at` desc (tie-break `id` desc). Filters are optional and AND together. Invalid `entity_id` / `limit` → `422`.
+
+### 3.10 Billing (router prefix `/billing`)
+
+| Method | Path | Auth | Request | Success | Errors |
+|---|---|---|---|---|---|
+| POST | `/billing/webhook` | Stripe signature | Stripe event JSON (`Stripe-Signature` header) | `200 {"received": true, "status": "processed" \| "ignored" \| "stale" \| "duplicate"}` | `400 invalid_signature`; `400 invalid_event`; `404` when billing is disabled |
+| GET | `/billing/entitlement` | verified | — | `200 EntitlementOut` (`billing_enabled`, `entitled`, `status?`, `plan?`, `grace_until?`) | `401`, `403 email_not_verified` |
+
+- Webhook signatures are verified against the raw body with `STRIPE_WEBHOOK_SECRET` and `STRIPE_WEBHOOK_TOLERANCE_SECONDS`; invalid/missing/stale signatures → `400 invalid_signature`. Event ids are deduped in `stripe_events`; `processed` and `stale` events stay recorded, while `ignored` events are not recorded so a later Stripe retry can succeed.
+- Entitlements are derived only from verified `customer.subscription.created/updated/deleted` events bound to a `billing_customers` mapping. `active`/`trialing` require a mapped plan and, when `current_period_end` is present, a future period end; `past_due` allows access until `grace_until`.
 
 ---
 

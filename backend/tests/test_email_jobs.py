@@ -63,6 +63,7 @@ async def test_process_pending_emails_marks_sent_with_injected_sender(
         assert stored.sent_at is not None
         assert stored.attempts == 0
         assert stored.last_error is None
+        assert stored.body == "[redacted after sending]"
 
 
 async def test_process_pending_emails_records_failure_and_attempts(
@@ -82,6 +83,7 @@ async def test_process_pending_emails_records_failure_and_attempts(
         assert stored.sent_at is None
         assert stored.attempts == 2
         assert stored.last_error == "provider exploded"
+        assert stored.body == "Body text"
 
 
 async def test_process_pending_emails_skips_rows_at_attempt_limit(
@@ -117,6 +119,7 @@ async def test_process_emails_job_run_commits(db_session, test_database):
         stored = await fresh.get(EmailOutbox, row.id)
         assert stored is not None
         assert stored.sent_at is not None
+        assert stored.body == "[redacted after sending]"
 
 
 async def test_run_jobs_combined_cli_runs_both_processors(db_session, test_database):
@@ -136,6 +139,7 @@ async def test_run_jobs_combined_cli_runs_both_processors(db_session, test_datab
         stored = await fresh.get(EmailOutbox, row.id)
         assert stored is not None
         assert stored.sent_at is not None
+        assert stored.body == "[redacted after sending]"
 
 
 # ----------------------------------------------------------------------- /jobs/run

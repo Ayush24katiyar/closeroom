@@ -51,6 +51,7 @@ async def make_firm_user(db_session):
         email=f"owner-{uuid.uuid4().hex[:10]}@example.com",
         password_hash="test-hash",
         full_name="Test Owner",
+        email_verified_at=datetime.now(timezone.utc),
     )
     db_session.add(user)
     await db_session.commit()
@@ -907,8 +908,8 @@ async def test_send_request_flow(api_client, db_session):
     assert body["request"]["progress"]["pending"] == 2
 
     upload_url = body["upload_url"]
-    assert upload_url.startswith(settings.frontend_url.rstrip("/") + "/upload/")
-    raw_token = upload_url.rsplit("/", 1)[-1]
+    assert upload_url.startswith(settings.frontend_url.rstrip("/") + "/upload#")
+    raw_token = upload_url.rsplit("#", 1)[-1]
     assert len(raw_token) > 20
     expires_at = datetime.fromisoformat(body["expires_at"])
 
@@ -938,6 +939,8 @@ async def test_send_request_flow(api_client, db_session):
     assert email.sent_at is None
     assert "November 2026 close" in email.subject
     assert upload_url in email.body
+    assert "/upload#" in email.body
+    assert f"/upload/{raw_token}" not in email.body
     assert "Outstanding documents to upload: 2" in email.body
 
     # Reminders scheduled in the future from the due date.
@@ -1023,14 +1026,14 @@ async def test_resend_revokes_old_token_keeps_sent_at_and_audits(api_client, db_
     assert first.status_code == 200
     first_body = first.json()
     first_sent_at = first_body["request"]["sent_at"]
-    raw1 = first_body["upload_url"].rsplit("/", 1)[-1]
+    raw1 = first_body["upload_url"].rsplit("#", 1)[-1]
 
     second = await api_client.post(f"/requests/{request_id}/send", headers=headers)
     assert second.status_code == 200
     second_body = second.json()
     assert second_body["request"]["status"] == "sent"
     assert second_body["request"]["sent_at"] == first_sent_at
-    raw2 = second_body["upload_url"].rsplit("/", 1)[-1]
+    raw2 = second_body["upload_url"].rsplit("#", 1)[-1]
     assert raw2 != raw1
 
     tokens = await get_tokens(db_session, request_id)
@@ -1075,7 +1078,7 @@ async def test_resend_revokes_old_token_keeps_sent_at_and_audits(api_client, db_
     third_body = third.json()
     assert third_body["request"]["status"] == "in_progress"
     assert third_body["request"]["sent_at"] == first_sent_at
-    raw3 = third_body["upload_url"].rsplit("/", 1)[-1]
+    raw3 = third_body["upload_url"].rsplit("#", 1)[-1]
     assert len({raw1, raw2, raw3}) == 3
 
     tokens = await get_tokens(db_session, request_id)

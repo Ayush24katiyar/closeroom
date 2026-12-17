@@ -18,8 +18,8 @@ from app.core.config import settings
 from app.core.errors import (
     FileTooLargeError,
     GoneError,
+    InvalidFileTypeError,
     NotFoundError,
-    UnsupportedFileTypeError,
 )
 from app.core.security import (
     create_access_token,
@@ -181,12 +181,12 @@ def _make_upload(filename: str, data: bytes, content_type: str = "application/pd
 
 async def test_store_upload_rejects_unsupported_extension(upload_root):
     upload = _make_upload("malware.exe", b"MZ-not-allowed")
-    with pytest.raises(UnsupportedFileTypeError) as exc_info:
+    with pytest.raises(InvalidFileTypeError) as exc_info:
         await store_upload(
             upload, firm_id=uuid.uuid4(), request_id=uuid.uuid4(), item_id=uuid.uuid4()
         )
-    assert exc_info.value.status_code == 415
-    assert exc_info.value.code == "unsupported_file_type"
+    assert exc_info.value.status_code == 400
+    assert exc_info.value.code == "invalid_file_type"
     assert not upload_root.exists()
 
 
@@ -216,7 +216,7 @@ async def test_store_upload_writes_file_and_delete_removes_it(upload_root):
     assert stored.storage_path == f"{firm_id}/{stored.stored_name}"
     assert stored.size_bytes == len(data)
     assert stored.sha256 == hashlib.sha256(data).hexdigest()
-    assert stored.content_type == "application/octet-stream"
+    assert stored.content_type == "application/pdf"
 
     target = resolve_stored_path(stored.storage_path)
     assert target.parent == (upload_root / str(firm_id)).resolve()
@@ -270,7 +270,7 @@ async def test_upload_token_issue_resolve_and_error_mapping(db_session):
     assert issued.raw_token != issued.token.token_hash
     assert issued.token.token_hash == hash_token(issued.raw_token)
     assert issued.upload_url == build_upload_url(issued.raw_token)
-    assert issued.upload_url.endswith(f"/upload/{issued.raw_token}")
+    assert issued.upload_url.endswith(f"/upload#{issued.raw_token}")
     assert issued.token.expires_at == issued.expires_at
 
     resolved = await resolve_active_token(db_session, issued.raw_token)

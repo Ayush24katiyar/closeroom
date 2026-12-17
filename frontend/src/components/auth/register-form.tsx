@@ -30,13 +30,15 @@ export function RegisterForm() {
     setError(null);
     setSubmitting(true);
     try {
-      await register({
+      const auth = await register({
         firm_name: firmName,
         full_name: fullName,
         email,
         password,
       });
-      router.replace("/dashboard");
+      router.replace(
+        auth.user.email_verified ? "/dashboard" : "/verify-email",
+      );
       router.refresh();
     } catch (err) {
       setError(errorMessage(err));

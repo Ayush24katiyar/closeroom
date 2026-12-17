@@ -1,5 +1,6 @@
 """Authenticated upload endpoints (download, delete)."""
 
+from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Response, status
@@ -22,11 +23,23 @@ async def download_upload(
     target = await upload_service.get_upload_download(
         session, upload_id=upload_id, firm_id=auth.firm.id
     )
+    filename = (
+        (target.upload.original_filename or "download")
+        .replace("\r", "")
+        .replace("\n", "")
+    )
+    quoted_filename = quote(filename)
+    if quoted_filename != filename:
+        disposition = f"attachment; filename*=utf-8''{quoted_filename}"
+    else:
+        disposition = f'attachment; filename="{filename.replace(chr(34), "")}"'
     return FileResponse(
         path=target.path,
         media_type=target.upload.content_type or "application/octet-stream",
-        filename=target.upload.original_filename,
-        headers={"X-Content-Type-Options": "nosniff"},
+        headers={
+            "Content-Disposition": disposition,
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 

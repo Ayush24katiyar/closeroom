@@ -23,6 +23,7 @@ RESEND_COOLDOWN_SECONDS = 60
 PURPOSE_VERIFY_EMAIL = "verify_email"
 PURPOSE_CHANGE_EMAIL = "change_email"
 PURPOSE_RESET_PASSWORD = "reset_password"
+PURPOSE_REAUTH = "reauth"
 
 INVALID_CODE_MESSAGE = "That code is invalid or has expired."
 
@@ -109,5 +110,11 @@ async def verify_code(
         await session.commit()
         raise _invalid_code_error()
 
-    row.consumed_at = now
-    await session.flush()
+    result = await session.execute(
+        update(VerificationCode)
+        .where(VerificationCode.id == row.id, VerificationCode.consumed_at.is_(None))
+        .values(consumed_at=now)
+        .returning(VerificationCode.id)
+    )
+    if result.scalar_one_or_none() is None:
+        raise _invalid_code_error()

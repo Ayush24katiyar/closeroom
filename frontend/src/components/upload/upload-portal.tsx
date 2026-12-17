@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "next/navigation";
 import { ApiError, errorMessage } from "@/lib/api/http";
 import { getPublicUpload } from "@/lib/api/public";
 import type { PublicUploadPage } from "@/lib/api/types";
@@ -31,10 +30,51 @@ function daysOverdue(dueDate: string | null): number {
   return Math.max(0, Math.round((todayMs - dueMs) / 86400000));
 }
 
+function readTokenFromHash(): string {
+  if (typeof window === "undefined") return "";
+  return window.location.hash.replace(/^#/, "").trim();
+}
+
 export function UploadPortal() {
-  const params = useParams<{ token: string }>();
-  const token = params?.token ?? "";
+  const [token, setToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    const syncToken = () => setToken(readTokenFromHash());
+    syncToken();
+    window.addEventListener("hashchange", syncToken);
+    return () => window.removeEventListener("hashchange", syncToken);
+  }, []);
+
+  if (token === null) {
+    return <PortalLoadingPanel />;
+  }
   return <UploadPortalContent key={token} token={token} />;
+}
+
+function PortalLoadingPanel() {
+  return (
+    <main
+      id="main-content"
+      className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6 sm:py-14"
+    >
+      <div
+        aria-busy="true"
+        className="flex flex-col items-center gap-3 rounded-lg border border-ink-200 bg-surface px-6 py-14 text-center"
+      >
+        <Spinner
+          size="md"
+          label="Loading your document checklist"
+          className="text-brand-600"
+        />
+        <div className="space-y-1">
+          <p className="text-sm font-medium text-ink-800">
+            Loading your document checklist…
+          </p>
+          <p className="text-xs text-ink-500">This only takes a moment.</p>
+        </div>
+      </div>
+    </main>
+  );
 }
 
 function UploadPortalContent({ token }: { token: string }) {
@@ -137,29 +177,7 @@ function UploadPortalContent({ token }: { token: string }) {
   }
 
   if (status === "loading") {
-    return (
-      <main
-        id="main-content"
-        className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6 sm:py-14"
-      >
-        <div
-          aria-busy="true"
-          className="flex flex-col items-center gap-3 rounded-lg border border-ink-200 bg-surface px-6 py-14 text-center"
-        >
-          <Spinner
-            size="md"
-            label="Loading your document checklist"
-            className="text-brand-600"
-          />
-          <div className="space-y-1">
-            <p className="text-sm font-medium text-ink-800">
-              Loading your document checklist…
-            </p>
-            <p className="text-xs text-ink-500">This only takes a moment.</p>
-          </div>
-        </div>
-      </main>
-    );
+    return <PortalLoadingPanel />;
   }
 
   if (status === "invalid") {

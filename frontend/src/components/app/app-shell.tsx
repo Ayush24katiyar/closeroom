@@ -9,7 +9,7 @@ import {
   AppSessionUpdaterProvider,
 } from "@/components/app/app-session";
 import { Alert } from "@/components/ui/alert";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   IconAudit,
   IconClients,
@@ -269,6 +269,10 @@ export function AppShell({ children }: AppShellProps) {
       if (result.kind === "unauthorized") {
         router.replace("/login");
       } else if (result.kind === "ready") {
+        if (!result.auth.user.email_verified) {
+          router.replace("/verify-email");
+          return;
+        }
         setSession({ status: "ready", auth: result.auth });
       } else {
         setSession({ status: "error", message: result.message });
@@ -294,6 +298,10 @@ export function AppShell({ children }: AppShellProps) {
       if (result.kind === "unauthorized") {
         router.replace("/login");
       } else if (result.kind === "ready") {
+        if (!result.auth.user.email_verified) {
+          router.replace("/verify-email");
+          return;
+        }
         setSession({ status: "ready", auth: result.auth });
       } else {
         setSession({ status: "error", message: result.message });
@@ -475,22 +483,6 @@ export function AppShell({ children }: AppShellProps) {
             id="main-content"
             className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
           >
-            {!user.email_verified && pathname !== "/settings" ? (
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent-200 bg-accent-50 px-4 py-3">
-                <div className="min-w-0 text-sm">
-                  <p className="font-medium text-ink-950">Verify your email.</p>
-                  <p className="break-words text-ink-700">
-                    We sent a 6-digit code to {user.email}.
-                  </p>
-                </div>
-                <Link
-                  href="/settings#email"
-                  className={buttonStyles({ variant: "outline", size: "sm" })}
-                >
-                  Verify email
-                </Link>
-              </div>
-            ) : null}
             <AppSessionUpdaterProvider value={updateSession}>
               {children}
             </AppSessionUpdaterProvider>

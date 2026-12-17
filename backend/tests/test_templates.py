@@ -1,6 +1,7 @@
 """Checklist template API tests: CRUD, items replacement, archive, tenancy, audit."""
 
 import uuid
+from datetime import datetime, timezone
 
 from sqlalchemy import func, select
 
@@ -21,6 +22,7 @@ async def _make_auth(db_session, *, firm_name: str | None = None):
         email=f"owner-{uuid.uuid4().hex[:10]}@example.com",
         password_hash="test-password-hash",
         full_name="Test Owner",
+        email_verified_at=datetime.now(timezone.utc),
     )
     db_session.add(user)
     await db_session.commit()

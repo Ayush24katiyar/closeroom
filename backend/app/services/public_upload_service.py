@@ -7,15 +7,17 @@ from fastapi import UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ConflictError, NotFoundError
+from app.core.rate_limit import enforce_rate_limit
 from app.models.enums import OPEN_REQUEST_STATUSES, RequestItemStatus, RequestStatus
-from app.models.request import RequestItem
+from app.models.request import DocumentRequest, RequestItem
 from app.models.upload import Upload
+from app.models.upload_token import UploadToken
 from app.repositories.upload_repo import UploadRepository
 from app.schemas.upload import PublicUploadItemOut, PublicUploadPageOut, UploadOut
 from app.services.audit_service import record_audit
 from app.services.request_serializer import order_items, order_uploads
 from app.services.storage_service import delete_stored_file, store_upload
-from app.services.upload_token_service import resolve_active_token
+from app.services.upload_token_service import ensure_token_active, resolve_token
 
 
 def _serialize_public_item(item: RequestItem) -> PublicUploadItemOut:
@@ -30,14 +32,36 @@ def _serialize_public_item(item: RequestItem) -> PublicUploadItemOut:
     )
 
 
+async def _resolve_open_token(
+    session: AsyncSession,
+    raw_token: str,
+    *,
+    now: datetime,
+    scope: str,
+    token_limit: int,
+) -> tuple[UploadToken, DocumentRequest]:
+    """Resolve a public link and its request; closed requests behave like unknown links.
+
+    The closed-request check runs before revoked/expired checks so links for
+    completed or cancelled requests always return 404 rather than leaking that
+    the link once existed.
+    """
+    token = await resolve_token(session, raw_token)
+    enforce_rate_limit(f"public:{scope}:token:{token.id}", token_limit, 600)
+    request = await UploadRepository(session).get_request_with_public_data(token.request_id)
+    if request is None or request.status not in OPEN_REQUEST_STATUSES:
+        raise NotFoundError("Upload link is invalid.")
+    ensure_token_active(token, now=now)
+    return token, request
+
+
 async def get_public_upload_page(
     session: AsyncSession, raw_token: str
 ) -> PublicUploadPageOut:
     now = datetime.now(timezone.utc)
-    token = await resolve_active_token(session, raw_token, now=now)
-    request = await UploadRepository(session).get_request_with_public_data(token.request_id)
-    if request is None:
-        raise NotFoundError("Upload link is invalid.")
+    token, request = await _resolve_open_token(
+        session, raw_token, now=now, scope="page", token_limit=120
+    )
 
     token.last_used_at = now
     await session.flush()
@@ -65,13 +89,10 @@ async def create_public_upload(
     uploader_name: str | None = None,
 ) -> UploadOut:
     now = datetime.now(timezone.utc)
-    token = await resolve_active_token(session, raw_token, now=now)
+    token, request = await _resolve_open_token(
+        session, raw_token, now=now, scope="upload", token_limit=30
+    )
     repo = UploadRepository(session)
-    request = await repo.get_request_with_public_data(token.request_id)
-    if request is None:
-        raise NotFoundError("Upload link is invalid.")
-    if request.status not in OPEN_REQUEST_STATUSES:
-        raise ConflictError("This document request is no longer accepting uploads.")
 
     item = next((candidate for candidate in request.items if candidate.id == item_id), None)
     if item is None:

@@ -2,15 +2,23 @@
 
 import secrets
 
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.cookies import clear_auth_cookie, set_auth_cookie
-from app.api.deps import AuthContext, get_current_auth
+from app.api.deps import AuthContext, _extract_token, get_current_auth, get_verified_auth
 from app.core.config import settings
-from app.core.security import create_access_token, normalize_email
+from app.core.rate_limit import client_ip, enforce_rate_limit
+from app.core.security import (
+    create_access_token,
+    decode_access_token,
+    normalize_email,
+)
 from app.db.session import get_db
+from app.models.user import User
 from app.schemas.auth import (
     AuthResponse,
     ChangePasswordRequest,
@@ -50,9 +58,11 @@ def _delete_google_cookie(response: Response, key: str) -> None:
 )
 async def register(
     payload: RegisterRequest,
+    request: Request,
     response: Response,
     session: AsyncSession = Depends(get_db),
 ) -> AuthResponse:
+    enforce_rate_limit(f"register:ip:{client_ip(request)}", 30, 3600)
     result = await auth_service.register(
         session,
         firm_name=payload.firm_name,
@@ -60,27 +70,56 @@ async def register(
         email=payload.email,
         password=payload.password,
     )
-    set_auth_cookie(response, create_access_token(result.user.id, result.firm.id))
+    set_auth_cookie(
+        response,
+        create_access_token(result.user.id, result.firm.id, token_version=result.user.token_version),
+    )
     return result
 
 
 @router.post("/login", response_model=AuthResponse)
 async def login(
     payload: LoginRequest,
+    request: Request,
     response: Response,
     session: AsyncSession = Depends(get_db),
 ) -> AuthResponse:
+    email_key = normalize_email(payload.email)
+    ip = client_ip(request)
+    enforce_rate_limit(f"login:ip-email:{ip}:{email_key}", 10, 600)
+    enforce_rate_limit(f"login:email:{email_key}", 20, 600)
+    enforce_rate_limit(f"login:ip:{ip}", 60, 600)
     result = await auth_service.login(
         session,
         email=payload.email,
         password=payload.password,
     )
-    set_auth_cookie(response, create_access_token(result.user.id, result.firm.id))
+    set_auth_cookie(
+        response,
+        create_access_token(result.user.id, result.firm.id, token_version=result.user.token_version),
+    )
     return result
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-async def logout() -> Response:
+async def logout(
+    request: Request,
+    session: AsyncSession = Depends(get_db),
+) -> Response:
+    token = _extract_token(request)
+    if token:
+        payload = decode_access_token(token)
+        if payload is not None:
+            try:
+                user_id = UUID(str(payload["sub"]))
+                firm_id = UUID(str(payload["firm"]))
+            except (KeyError, ValueError):
+                user_id = firm_id = None
+            if user_id is not None and firm_id is not None:
+                user = await session.get(User, user_id)
+                if user is not None and user.firm_id == firm_id:
+                    user.token_version = int(user.token_version or 0) + 1
+                    await session.flush()
     response = Response(status_code=status.HTTP_204_NO_CONTENT)
     clear_auth_cookie(response)
     return response
@@ -88,12 +127,8 @@ async def logout() -> Response:
 
 @router.get("/me", response_model=AuthResponse)
 async def me(
-    response: Response,
     auth: AuthContext = Depends(get_current_auth),
 ) -> AuthResponse:
-    set_auth_cookie(
-        response, create_access_token(auth.user.id, auth.firm.id)
-    )
     return auth_service.auth_response(auth.user, auth.firm)
 
 
@@ -122,15 +157,28 @@ async def change_password(
         user=auth.user,
         current_password=payload.current_password,
         new_password=payload.new_password,
+        code=payload.code,
     )
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    response = Response(status_code=status.HTTP_204_NO_CONTENT)
+    set_auth_cookie(
+        response,
+        create_access_token(
+            auth.user.id, auth.firm.id, token_version=auth.user.token_version
+        ),
+    )
+    return response
 
 
 @router.post("/password/forgot", status_code=status.HTTP_204_NO_CONTENT)
 async def forgot_password(
     payload: ForgotPasswordRequest,
+    request: Request,
     session: AsyncSession = Depends(get_db),
 ) -> Response:
+    email_key = normalize_email(payload.email)
+    ip = client_ip(request)
+    enforce_rate_limit(f"forgot:email:{email_key}", 5, 900)
+    enforce_rate_limit(f"forgot:ip:{ip}", 15, 900)
     await auth_service.forgot_password(session, email=payload.email)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -138,8 +186,10 @@ async def forgot_password(
 @router.post("/password/reset", status_code=status.HTTP_204_NO_CONTENT)
 async def reset_password(
     payload: ResetPasswordRequest,
+    request: Request,
     session: AsyncSession = Depends(get_db),
 ) -> Response:
+    enforce_rate_limit(f"reset:ip:{client_ip(request)}", 20, 900)
     await auth_service.reset_password(
         session,
         email=payload.email,
@@ -152,14 +202,19 @@ async def reset_password(
 @router.post("/email/request", status_code=status.HTTP_204_NO_CONTENT)
 async def request_email_change(
     payload: RequestEmailChangeRequest,
+    request: Request,
     auth: AuthContext = Depends(get_current_auth),
     session: AsyncSession = Depends(get_db),
 ) -> Response:
+    ip = client_ip(request)
+    enforce_rate_limit(f"email-change:user:{auth.user.id}", 5, 900)
+    enforce_rate_limit(f"email-change:ip:{ip}", 20, 900)
     await auth_service.request_email_change(
         session,
         user=auth.user,
         new_email=payload.new_email,
         current_password=payload.current_password,
+        code=payload.code,
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -167,9 +222,13 @@ async def request_email_change(
 @router.post("/email/confirm", response_model=AuthResponse)
 async def confirm_email_change(
     payload: ConfirmCodeRequest,
+    request: Request,
     auth: AuthContext = Depends(get_current_auth),
     session: AsyncSession = Depends(get_db),
 ) -> AuthResponse:
+    ip = client_ip(request)
+    enforce_rate_limit(f"email-confirm:user:{auth.user.id}", 10, 900)
+    enforce_rate_limit(f"email-confirm:ip:{ip}", 30, 900)
     return await auth_service.confirm_email_change(
         session,
         user=auth.user,
@@ -178,11 +237,28 @@ async def confirm_email_change(
     )
 
 
+@router.post("/reauth/request", status_code=status.HTTP_204_NO_CONTENT)
+async def request_reauth(
+    request: Request,
+    auth: AuthContext = Depends(get_verified_auth),
+    session: AsyncSession = Depends(get_db),
+) -> Response:
+    ip = client_ip(request)
+    enforce_rate_limit(f"reauth:user:{auth.user.id}", 5, 600)
+    enforce_rate_limit(f"reauth:ip:{ip}", 20, 600)
+    await auth_service.request_reauth_code(session, user=auth.user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.post("/email/verify/request", status_code=status.HTTP_204_NO_CONTENT)
 async def request_email_verification(
+    request: Request,
     auth: AuthContext = Depends(get_current_auth),
     session: AsyncSession = Depends(get_db),
 ) -> Response:
+    ip = client_ip(request)
+    enforce_rate_limit(f"verify-resend:user:{auth.user.id}", 5, 600)
+    enforce_rate_limit(f"verify-resend:ip:{ip}", 20, 600)
     await auth_service.request_email_verification(session, user=auth.user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -190,9 +266,13 @@ async def request_email_verification(
 @router.post("/email/verify/confirm", response_model=AuthResponse)
 async def confirm_email_verification(
     payload: ConfirmCodeRequest,
+    request: Request,
     auth: AuthContext = Depends(get_current_auth),
     session: AsyncSession = Depends(get_db),
 ) -> AuthResponse:
+    ip = client_ip(request)
+    enforce_rate_limit(f"verify-confirm:ip:{ip}", 30, 600)
+    enforce_rate_limit(f"verify-confirm:user:{auth.user.id}", 10, 600)
     return await auth_service.confirm_email_verification(
         session,
         user=auth.user,
@@ -276,7 +356,11 @@ async def google_callback(
         redirect = RedirectResponse(_frontend_url("/dashboard"), status_code=302)
         set_auth_cookie(
             redirect,
-            create_access_token(result.response.user.id, result.response.firm.id),
+            create_access_token(
+                result.response.user.id,
+                result.response.firm.id,
+                token_version=result.response.user.token_version,
+            ),
         )
     elif result.status == "link_required":
         redirect = _error_redirect("google_link_required")
@@ -333,6 +417,10 @@ async def google_complete(
         google_sub=claims["google_sub"],
         firm_name=payload.firm_name,
     )
-    set_auth_cookie(response, create_access_token(result.user.id, result.firm.id))
+    set_auth_cookie(
+        response,
+        create_access_token(result.user.id, result.firm.id, token_version=result.user.token_version),
+    )
     _delete_google_cookie(response, google_oauth_service.GOOGLE_SIGNUP_COOKIE)
     return result
+

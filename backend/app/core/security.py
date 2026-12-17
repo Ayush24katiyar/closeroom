@@ -33,12 +33,14 @@ def create_access_token(
     user_id: UUID | str,
     firm_id: UUID | str,
     expires_minutes: int | None = None,
+    token_version: int = 0,
 ) -> str:
     now = datetime.now(timezone.utc)
     minutes = settings.access_token_expire_minutes if expires_minutes is None else expires_minutes
     payload = {
         "sub": str(user_id),
         "firm": str(firm_id),
+        "ver": int(token_version),
         "iat": now,
         "exp": now + timedelta(minutes=minutes),
     }

@@ -235,10 +235,7 @@ async def test_me_with_cookie_returns_user_and_firm(api_client):
 
     assert response.status_code == 200
     assert response.json() == registered
-    set_cookie = response.headers.get("set-cookie", "")
-    assert f"{settings.cookie_name}=" in set_cookie
-    assert "httponly" in set_cookie.lower()
-    assert response.cookies.get(settings.cookie_name)
+    assert response.headers.get("set-cookie") is None
 
 
 async def test_me_with_bearer_token_returns_user_and_firm(api_client):
@@ -255,7 +252,7 @@ async def test_me_with_bearer_token_returns_user_and_firm(api_client):
 
     assert response.status_code == 200
     assert response.json() == registered
-    assert f"{settings.cookie_name}=" in response.headers.get("set-cookie", "")
+    assert response.headers.get("set-cookie") is None
 
 
 async def test_me_without_token_returns_401(api_client):

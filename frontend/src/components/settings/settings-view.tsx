@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import {
   useAppSession,
@@ -15,12 +15,14 @@ import {
   confirmEmailChange,
   getMe,
   requestEmailChange,
+  requestReauth,
   resendVerification,
   updateProfile,
   verifyEmail,
 } from "@/lib/api/auth";
-import { errorMessage } from "@/lib/api/http";
+import { ApiError, errorMessage } from "@/lib/api/http";
 
+const REAUTH_COOLDOWN_SECONDS = 60;
 const CARD_STYLES = "rounded-xl border border-ink-200 bg-surface p-5 sm:p-6";
 const SECTION_TITLE_STYLES =
   "text-base font-semibold tracking-tight text-ink-950";
@@ -54,6 +56,14 @@ export function SettingsView() {
   const [emailChangeSubmitting, setEmailChangeSubmitting] = useState(false);
   const [emailConfirmSubmitting, setEmailConfirmSubmitting] = useState(false);
 
+  const [emailReauthCode, setEmailReauthCode] = useState("");
+  const [emailReauthSent, setEmailReauthSent] = useState(false);
+  const [emailReauthError, setEmailReauthError] = useState<string | null>(
+    null,
+  );
+  const [emailReauthSubmitting, setEmailReauthSubmitting] = useState(false);
+  const [emailReauthCooldown, setEmailReauthCooldown] = useState(0);
+
   const [emailSuccess, setEmailSuccess] = useState<string | null>(null);
 
   const [currentPassword, setCurrentPassword] = useState("");
@@ -63,6 +73,38 @@ export function SettingsView() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
   const [passwordSubmitting, setPasswordSubmitting] = useState(false);
+
+  const [passwordReauthCode, setPasswordReauthCode] = useState("");
+  const [passwordReauthSent, setPasswordReauthSent] = useState(false);
+  const [passwordReauthError, setPasswordReauthError] = useState<string | null>(
+    null,
+  );
+  const [passwordReauthSubmitting, setPasswordReauthSubmitting] =
+    useState(false);
+  const [passwordReauthCooldown, setPasswordReauthCooldown] = useState(0);
+
+  const emailReauthCooling = emailReauthCooldown > 0;
+  const passwordReauthCooling = passwordReauthCooldown > 0;
+
+  useEffect(() => {
+    if (!emailReauthCooling) return;
+    const timer = window.setInterval(() => {
+      setEmailReauthCooldown((remaining) =>
+        remaining <= 1 ? 0 : remaining - 1,
+      );
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [emailReauthCooling]);
+
+  useEffect(() => {
+    if (!passwordReauthCooling) return;
+    const timer = window.setInterval(() => {
+      setPasswordReauthCooldown((remaining) =>
+        remaining <= 1 ? 0 : remaining - 1,
+      );
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [passwordReauthCooling]);
 
   if (!session) return null;
   const { user } = session;
@@ -126,6 +168,48 @@ export function SettingsView() {
     }
   }
 
+  async function handleSendEmailReauth() {
+    if (emailReauthSubmitting || emailReauthCooling) return;
+
+    setEmailReauthError(null);
+    setEmailReauthSent(false);
+    setEmailSuccess(null);
+    setEmailReauthSubmitting(true);
+    try {
+      await requestReauth();
+      setEmailReauthSent(true);
+      setEmailReauthCooldown(REAUTH_COOLDOWN_SECONDS);
+    } catch (err) {
+      setEmailReauthError(errorMessage(err));
+      if (err instanceof ApiError && err.status === 429) {
+        setEmailReauthCooldown(REAUTH_COOLDOWN_SECONDS);
+      }
+    } finally {
+      setEmailReauthSubmitting(false);
+    }
+  }
+
+  async function handleSendPasswordReauth() {
+    if (passwordReauthSubmitting || passwordReauthCooling) return;
+
+    setPasswordReauthError(null);
+    setPasswordReauthSent(false);
+    setPasswordSuccess(null);
+    setPasswordReauthSubmitting(true);
+    try {
+      await requestReauth();
+      setPasswordReauthSent(true);
+      setPasswordReauthCooldown(REAUTH_COOLDOWN_SECONDS);
+    } catch (err) {
+      setPasswordReauthError(errorMessage(err));
+      if (err instanceof ApiError && err.status === 429) {
+        setPasswordReauthCooldown(REAUTH_COOLDOWN_SECONDS);
+      }
+    } finally {
+      setPasswordReauthSubmitting(false);
+    }
+  }
+
   async function handleRequestEmailChange(
     event: FormEvent<HTMLFormElement>,
   ) {
@@ -140,9 +224,11 @@ export function SettingsView() {
       await requestEmailChange({
         new_email: trimmedEmail,
         current_password: user.has_password ? emailChangePassword : "",
+        code: user.has_password ? undefined : emailReauthCode.trim(),
       });
       setNewEmail(trimmedEmail);
       setEmailChangeCode("");
+      setEmailReauthCode("");
       setEmailChangeSent(true);
     } catch (err) {
       setEmailChangeError(errorMessage(err));
@@ -169,6 +255,9 @@ export function SettingsView() {
       setNewEmail("");
       setEmailChangePassword("");
       setEmailChangeCode("");
+      setEmailReauthCode("");
+      setEmailReauthSent(false);
+      setEmailReauthError(null);
       setEmailChangeSent(false);
       setEmailSuccess(`Email updated to ${targetEmail}.`);
     } catch (err) {
@@ -182,6 +271,9 @@ export function SettingsView() {
     setNewEmail("");
     setEmailChangePassword("");
     setEmailChangeCode("");
+    setEmailReauthCode("");
+    setEmailReauthSent(false);
+    setEmailReauthError(null);
     setEmailChangeSent(false);
     setEmailChangeError(null);
   }
@@ -210,9 +302,13 @@ export function SettingsView() {
         await changePassword({
           current_password: "",
           new_password: newPassword,
+          code: passwordReauthCode.trim(),
         });
         const result = await getMe();
         updateSession(result);
+        setPasswordReauthCode("");
+        setPasswordReauthSent(false);
+        setPasswordReauthError(null);
         setPasswordSuccess("Password set.");
       }
       setCurrentPassword("");
@@ -417,6 +513,53 @@ export function SettingsView() {
                     />
                   </Field>
                 ) : null}
+                {!user.has_password ? (
+                  <>
+                    {emailReauthError ? (
+                      <Alert tone="danger">{emailReauthError}</Alert>
+                    ) : null}
+                    {emailReauthSent ? (
+                      <p
+                        role="status"
+                        className="text-sm font-medium text-success"
+                      >
+                        Code sent to your email. It expires in 10 minutes.
+                      </p>
+                    ) : null}
+                    <Field
+                      label="Confirmation code"
+                      hint={`We'll email a 6-digit code to ${user.email}.`}
+                      required
+                    >
+                      <AuthInput
+                        type="text"
+                        name="email_reauth_code"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={6}
+                        placeholder="000000"
+                        value={emailReauthCode}
+                        onChange={(event) => {
+                          setEmailReauthCode(event.target.value);
+                          setEmailReauthError(null);
+                          setEmailSuccess(null);
+                        }}
+                        disabled={emailChangeSubmitting}
+                      />
+                    </Field>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      loading={emailReauthSubmitting}
+                      disabled={emailReauthSubmitting || emailReauthCooling}
+                      onClick={() => void handleSendEmailReauth()}
+                    >
+                      {emailReauthCooling
+                        ? `Resend in ${emailReauthCooldown}s`
+                        : "Send code"}
+                    </Button>
+                  </>
+                ) : null}
                 <Button type="submit" loading={emailChangeSubmitting}>
                   Send code
                 </Button>
@@ -558,6 +701,54 @@ export function SettingsView() {
                 disabled={passwordSubmitting}
               />
             </Field>
+
+            {!user.has_password ? (
+              <>
+                {passwordReauthError ? (
+                  <Alert tone="danger">{passwordReauthError}</Alert>
+                ) : null}
+                {passwordReauthSent ? (
+                  <p
+                    role="status"
+                    className="text-sm font-medium text-success"
+                  >
+                    Code sent to your email. It expires in 10 minutes.
+                  </p>
+                ) : null}
+                <Field
+                  label="Confirmation code"
+                  hint={`We'll email a 6-digit code to ${user.email}.`}
+                  required
+                >
+                  <AuthInput
+                    type="text"
+                    name="reauth_code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    placeholder="000000"
+                    value={passwordReauthCode}
+                    onChange={(event) => {
+                      setPasswordReauthCode(event.target.value);
+                      setPasswordReauthError(null);
+                      setPasswordSuccess(null);
+                    }}
+                    disabled={passwordSubmitting}
+                  />
+                </Field>
+                <Button
+                  type="button"
+                  variant="outline"
+                  loading={passwordReauthSubmitting}
+                  disabled={passwordReauthSubmitting || passwordReauthCooling}
+                  onClick={() => void handleSendPasswordReauth()}
+                >
+                  {passwordReauthCooling
+                    ? `Resend in ${passwordReauthCooldown}s`
+                    : "Send code"}
+                </Button>
+              </>
+            ) : null}
 
             <Button type="submit" loading={passwordSubmitting}>
               {user.has_password ? "Update password" : "Set password"}

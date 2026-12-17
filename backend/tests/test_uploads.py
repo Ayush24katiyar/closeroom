@@ -51,6 +51,7 @@ async def _seed(
         email=f"owner-{suffix}@example.com",
         password_hash="unused-in-tests",
         full_name="Firm Owner",
+        email_verified_at=datetime.now(timezone.utc),
     )
     client = Client(firm_id=firm.id, name=f"Client {suffix}")
     session.add_all([user, client])

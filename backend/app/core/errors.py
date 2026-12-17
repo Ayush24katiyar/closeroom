@@ -65,6 +65,11 @@ class FileTooLargeError(AppError):
     default_status_code = 413
 
 
+class InvalidFileTypeError(AppError):
+    default_code = "invalid_file_type"
+    default_status_code = 400
+
+
 class UnsupportedFileTypeError(AppError):
     default_code = "unsupported_file_type"
     default_status_code = 415

@@ -87,11 +87,23 @@ copy .env.example .env
 # set a real SECRET_KEY in backend/.env, e.g.:
 # python -c "import secrets; print(secrets.token_urlsafe(48))"
 uv run alembic upgrade head
-uv run fastapi dev
+uv run fastapi dev --no-proxy-headers
 ```
 
 The API runs at `http://localhost:8000` (OpenAPI docs at `/docs`). Check it with
 `GET http://localhost:8000/api/v1/health` → `{"status":"ok"}`.
+
+Run `fastapi dev`, `fastapi run` or uvicorn with `--no-proxy-headers` unless behind a
+reverse proxy you control. This applies in production too (e.g.
+`uv run fastapi run --no-proxy-headers`, or `uvicorn app.main:app --no-proxy-headers`),
+because fastapi-cli/uvicorn default proxy headers ON and trust `127.0.0.1`, which
+enables an `X-Forwarded-For` rate-limit bypass. If behind a trusted proxy, keep proxy
+headers enabled and set `TRUSTED_PROXY_IPS` to the proxy's IP/CIDR (never trust all
+with `*`).
+
+Troubleshooting: if the app runs behind nginx/etc., configure the proxy to append the
+real client address to `X-Forwarded-For` and make sure direct internet traffic cannot
+reach the backend port.
 
 ### 3. Frontend
 
@@ -103,8 +115,23 @@ npm run dev
 ```
 
 Open `http://localhost:3000`. Register a firm account, add a client and a template,
-create a request, send it, and open the generated `/upload/<token>` link in a private
+create a request, send it, and open the generated `/upload#<token>` link in a private
 window.
+
+### Demo accounts
+
+Seed three pre-verified demo accounts (local/demo use only; they skip OTP). The seeder refuses to run unless `ENVIRONMENT` is development/test and never auto-verifies existing accounts.
+
+```powershell
+cd backend
+uv run python -m app.seed_demo
+```
+
+| Email | Password | Firm |
+|---|---|---|
+| `demo@closeroom.test` | `DemoPass!2026` | Demo Books Studio |
+| `demo2@closeroom.test` | `DemoPass!2026` | Northside Ledger Demo |
+| `demo3@closeroom.test` | `DemoPass!2026` | Cedar Tax Demo |
 
 ## Environment variables
 
@@ -113,12 +140,12 @@ window.
 | Variable | Default / example | Notes |
 |---|---|---|
 | `APP_NAME` | `CloseRoom API` | API title |
-| `ENVIRONMENT` | `development` | Environment label |
+| `ENVIRONMENT` | `development` | Environment label; `production` disables `/docs`, `/redoc`, and `/openapi.json` |
 | `DATABASE_URL` | `postgresql+asyncpg://closeroom:closeroom@localhost:5434/closeroom` | Async SQLAlchemy URL |
-| `SECRET_KEY` | (required) | JWT signing key — set a long random string |
+| `SECRET_KEY` | (required) | JWT signing key - random string, minimum 32 chars (placeholders are rejected) |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `10080` | Session length (7 days) |
 | `COOKIE_NAME` | `closeroom_session` | Session cookie name |
-| `COOKIE_SECURE` | `false` | Set `true` behind HTTPS |
+| `COOKIE_SECURE` | `true` | Must be `true` in production (set `false` only for local http dev) |
 | `FRONTEND_URL` | `http://localhost:3000` | CORS origin + magic-link base URL |
 | `UPLOAD_DIR` | `storage/uploads` | Relative paths resolve against `backend/` |
 | `MAX_UPLOAD_BYTES` | `20971520` | 20 MiB per file |
@@ -126,6 +153,12 @@ window.
 | `UPLOAD_TOKEN_EXPIRE_HOURS` | `336` | Magic-link lifetime (14 days) |
 | `REMINDER_DAYS_BEFORE` | `2` | Before-due reminder offset (days, 09:00 UTC) |
 | `REMINDER_DAYS_OVERDUE` | `1` | Overdue reminder offset (days, 09:00 UTC) |
+| `EMAIL_DNS_VALIDATION` | `true` | Check signup email domains have deliverable DNS records; fails open on DNS timeouts |
+| `TRUSTED_PROXY_IPS` | (empty) | Comma-separated reverse proxy IPs/CIDRs allowed to supply `X-Forwarded-For`; empty trusts none; never `*` |
+| `BILLING_ENABLED` | `false` | Server-side paywall switch; when `true`, private business routes require an active entitlement from verified Stripe webhooks |
+| `STRIPE_WEBHOOK_SECRET` | (empty) | Stripe webhook signing secret (`whsec_...`); empty rejects all webhooks |
+| `STRIPE_PRICE_PLAN_MAP` | (empty) | Server-side Stripe price-to-plan map, comma-separated `price_id:plan` (e.g. `price_abc:pro,price_def:team`) |
+| `BILLING_PAST_DUE_GRACE_DAYS` | `3` | Days a `past_due` subscription keeps access before revocation |
 
 ### Frontend (`frontend/.env.local`, see `frontend/.env.example`)
 

@@ -2,6 +2,7 @@
 
 import re
 import uuid
+from datetime import datetime, timezone
 
 from sqlalchemy import func, select
 
@@ -247,20 +248,41 @@ async def test_google_only_user_can_set_initial_password(
 ):
     email = _unique_email("googleonly")
     firm, user = await _seed_user(db_session, email=email, password=None)
+    user.email_verified_at = datetime.now(timezone.utc)
+    await db_session.commit()
     api_client.cookies.set(
         settings.cookie_name, create_access_token(user.id, firm.id)
     )
 
-    response = await api_client.post(
+    no_code = await api_client.post(
         "/auth/password/change",
         json={"new_password": "first-password-1"},
     )
+    assert no_code.status_code == 400
+    assert no_code.json() == INVALID_CODE
+
+    requested = await api_client.post("/auth/reauth/request")
+    assert requested.status_code == 204
+    code = await _latest_code(test_database, kind="reauth", to_email=email)
+
+    response = await api_client.post(
+        "/auth/password/change",
+        json={"new_password": "first-password-1", "code": code},
+    )
 
     assert response.status_code == 204
+    assert response.cookies.get(settings.cookie_name)
     async with test_database.sessionmaker() as fresh:
         stored = await fresh.get(User, user.id)
         assert stored is not None
         assert stored.password_hash is not None
+
+    api_client.cookies.clear()
+    login = await api_client.post(
+        "/auth/login",
+        json={"email": email, "password": "first-password-1"},
+    )
+    assert login.status_code == 200
 
 
 # ------------------------------------------------------------- forgot/reset password

@@ -34,6 +34,7 @@ async def make_firm_user(db_session):
         email=f"owner-{uuid.uuid4().hex[:10]}@example.com",
         password_hash="test-hash",
         full_name="Test Owner",
+        email_verified_at=datetime.now(timezone.utc),
     )
     db_session.add(user)
     await db_session.commit()
@@ -125,7 +126,9 @@ async def test_request_and_public_responses_order_items_and_uploads(
     assert [item["id"] for item in body["items"]] == expected_items
     assert [u["id"] for u in body["items"][0]["uploads"]] == expected_uploads
 
-    public = await api_client.get(f"/public/{issued.raw_token}")
+    public = await api_client.get(
+        "/public/upload", headers={"X-Upload-Token": issued.raw_token}
+    )
     assert public.status_code == 200, public.text
     public_body = public.json()
     assert [item["id"] for item in public_body["items"]] == expected_items
@@ -233,20 +236,26 @@ async def test_resend_revokes_old_link_but_manual_reminder_keeps_active_links(
 
     sent = await api_client.post(f"/requests/{request_id}/send", headers=headers)
     assert sent.status_code == 200, sent.text
-    raw_first = sent.json()["upload_url"].rsplit("/", 1)[-1]
+    raw_first = sent.json()["upload_url"].rsplit("#", 1)[-1]
 
     reminder = await api_client.post(f"/requests/{request_id}/reminders", headers=headers)
     assert reminder.status_code == 201, reminder.text
-    page = await api_client.get(f"/public/{raw_first}")
+    page = await api_client.get(
+        "/public/upload", headers={"X-Upload-Token": raw_first}
+    )
     assert page.status_code == 200, page.text
 
     resent = await api_client.post(f"/requests/{request_id}/send", headers=headers)
     assert resent.status_code == 200, resent.text
-    raw_resend = resent.json()["upload_url"].rsplit("/", 1)[-1]
+    raw_resend = resent.json()["upload_url"].rsplit("#", 1)[-1]
     assert raw_resend != raw_first
 
-    old = await api_client.get(f"/public/{raw_first}")
+    old = await api_client.get(
+        "/public/upload", headers={"X-Upload-Token": raw_first}
+    )
     assert old.status_code == 410
     assert old.json()["code"] == "gone"
-    new = await api_client.get(f"/public/{raw_resend}")
+    new = await api_client.get(
+        "/public/upload", headers={"X-Upload-Token": raw_resend}
+    )
     assert new.status_code == 200, new.text

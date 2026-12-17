@@ -5,6 +5,6 @@ export const metadata: Metadata = {
   title: "Upload documents",
 };
 
-export default function UploadTokenPage() {
+export default function UploadPage() {
   return <UploadPortal />;
 }

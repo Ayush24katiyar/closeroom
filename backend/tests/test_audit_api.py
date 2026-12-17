@@ -22,6 +22,7 @@ async def _seed_owner(db_session, *, firm_name: str = "Audit Firm"):
         email=f"owner-{uuid.uuid4().hex}@example.com",
         password_hash="not-used-in-tests",
         full_name="Firm Owner",
+        email_verified_at=datetime.now(timezone.utc),
     )
     db_session.add(user)
     await db_session.flush()

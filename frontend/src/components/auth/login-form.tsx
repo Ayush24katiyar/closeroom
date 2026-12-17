@@ -32,8 +32,10 @@ export function LoginForm({ initialError }: LoginFormProps = {}) {
     setError(null);
     setSubmitting(true);
     try {
-      await login({ email, password });
-      router.replace("/dashboard");
+      const auth = await login({ email, password });
+      router.replace(
+        auth.user.email_verified ? "/dashboard" : "/verify-email",
+      );
       router.refresh();
     } catch (err) {
       setError(errorMessage(err));

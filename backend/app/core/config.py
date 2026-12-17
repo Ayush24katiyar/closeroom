@@ -3,6 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # backend/ directory — settings paths resolve against this, never against cwd.
@@ -22,7 +23,7 @@ class Settings(BaseSettings):
     secret_key: str
     access_token_expire_minutes: int = 10080
     cookie_name: str = "closeroom_session"
-    cookie_secure: bool = False
+    cookie_secure: bool = True
     frontend_url: str = "http://localhost:3000"
     upload_dir: str = "storage/uploads"
     max_upload_bytes: int = 20971520
@@ -40,6 +41,7 @@ class Settings(BaseSettings):
     upload_token_expire_hours: int = 336
     reminder_days_before: int = 2
     reminder_days_overdue: int = 1
+    email_dns_validation: bool = True
     brevo_api_key: str = ""
     email_from_email: str = ""
     email_from_name: str = "CloseRoom"
@@ -47,6 +49,47 @@ class Settings(BaseSettings):
     backend_url: str = "http://localhost:8000"
     google_client_id: str = ""
     google_client_secret: str = ""
+    rate_limit_enabled: bool = True
+    # Comma-separated proxy IPs/CIDRs allowed to supply X-Forwarded-For. Empty = trust none.
+    trusted_proxy_ips: str = ""
+    billing_enabled: bool = False
+    stripe_webhook_secret: str = ""
+    stripe_price_plan_map: str = ""
+    billing_past_due_grace_days: int = 3
+    stripe_webhook_tolerance_seconds: int = 300
+
+    @property
+    def price_plan_map(self) -> dict[str, str]:
+        """Parsed ``stripe_price_plan_map``: price_id -> plan (server-side only)."""
+        mapping: dict[str, str] = {}
+        for entry in self.stripe_price_plan_map.split(","):
+            price_id, sep, plan = entry.partition(":")
+            if not sep:
+                continue
+            price_id = price_id.strip()
+            plan = plan.strip()
+            if not price_id or not plan or price_id in mapping:
+                continue
+            mapping[price_id] = plan
+        return mapping
+
+    @field_validator("secret_key")
+    @classmethod
+    def _validate_secret_key(cls, value: str) -> str:
+        value = value.strip()
+        lowered = value.lower()
+        weak_values = {"changeme", "change-me", "secret", "dev-secret"}
+        if (
+            len(value) < 32
+            or lowered == "replace-with-a-long-random-string"
+            or "replace-with" in lowered
+            or lowered in weak_values
+        ):
+            raise ValueError(
+                "SECRET_KEY must be a random string of at least 32 characters; "
+                'generate one with: python -c "import secrets; print(secrets.token_urlsafe(48))"'
+            )
+        return value
 
     @property
     def upload_root(self) -> Path:

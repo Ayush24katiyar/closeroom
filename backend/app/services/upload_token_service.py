@@ -55,6 +55,28 @@ async def issue_upload_token(
     )
 
 
+async def resolve_token(
+    session: AsyncSession,
+    raw_token: str,
+) -> UploadToken:
+    """Look up a raw token regardless of its active state. Unknown/blank -> 404."""
+    candidate = (raw_token or "").strip()
+    if not candidate:
+        raise NotFoundError("Upload link is invalid.")
+    token = await UploadTokenRepository(session).get_by_hash(hash_token(candidate))
+    if token is None:
+        raise NotFoundError("Upload link is invalid.")
+    return token
+
+
+def ensure_token_active(token: UploadToken, *, now: datetime) -> None:
+    """Revoked -> 410; expired -> 410."""
+    if token.revoked_at is not None:
+        raise GoneError("This upload link is no longer active.")
+    if token.expires_at <= now:
+        raise GoneError("This upload link has expired.")
+
+
 async def resolve_active_token(
     session: AsyncSession,
     raw_token: str,
@@ -63,13 +85,6 @@ async def resolve_active_token(
 ) -> UploadToken:
     """Look up a raw token. Unknown -> 404; revoked/expired -> 410."""
     now = now or datetime.now(timezone.utc)
-    if not raw_token:
-        raise NotFoundError("Upload link is invalid.")
-    token = await UploadTokenRepository(session).get_by_hash(hash_token(raw_token))
-    if token is None:
-        raise NotFoundError("Upload link is invalid.")
-    if token.revoked_at is not None:
-        raise GoneError("This upload link is no longer active.")
-    if token.expires_at <= now:
-        raise GoneError("This upload link has expired.")
+    token = await resolve_token(session, raw_token)
+    ensure_token_active(token, now=now)
     return token
