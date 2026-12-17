@@ -33,3 +33,6 @@ Thumbs.db
 .idea/
 .vscode/
 *.log
+
+# Vercel CLI link state
+.vercel/
