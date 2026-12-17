@@ -1,61 +1,8 @@
 import { CtaLink } from "@/components/marketing/cta-link";
+import { HeroSwitcher } from "@/components/marketing/hero-switcher";
 import { IconArrowRight, IconCheck } from "@/components/ui/icons";
-import { ProgressBar } from "@/components/ui/progress";
-import { StatusLabel } from "@/components/ui/status";
 
-type RowTone = "danger" | "warning" | "info";
-
-interface BlockerRow {
-  client: string;
-  detail: string;
-  status: string;
-  tone: RowTone;
-  progress: number;
-  received: string;
-}
-
-const totals: { label: string; value: string }[] = [
-  { label: "Blocking close", value: "4" },
-  { label: "Pending with clients", value: "12" },
-  { label: "Awaiting review", value: "5" },
-];
-
-const blockers: BlockerRow[] = [
-  {
-    client: "Harbor Cafe LLC",
-    detail: "Bank statements · 2 missing",
-    status: "Overdue 3d",
-    tone: "danger",
-    progress: 40,
-    received: "2 of 5 received",
-  },
-  {
-    client: "Northside Dental",
-    detail: "Payroll report · 1 missing",
-    status: "Due in 2d",
-    tone: "warning",
-    progress: 67,
-    received: "4 of 6 received",
-  },
-  {
-    client: "Juniper Yoga Studio",
-    detail: "POS report, receipts · 3 missing",
-    status: "Overdue 1d",
-    tone: "danger",
-    progress: 25,
-    received: "1 of 4 received",
-  },
-  {
-    client: "Cedar Ridge Contracting",
-    detail: "All items submitted · ready for review",
-    status: "In review",
-    tone: "info",
-    progress: 100,
-    received: "4 of 4 received",
-  },
-];
-
-/** Hero with a pure HTML/CSS product preview — no images, no fake customers. */
+/** Hero with an interactive sample CloseRoom preview — no images, no fake customers. */
 export function Hero() {
   return (
     <section>
@@ -98,69 +45,7 @@ export function Hero() {
         </div>
 
         <div>
-          <div
-            role="img"
-            aria-label="Illustrative CloseRoom dashboard preview: four clients blocking close, including overdue requests with missing documents and upload progress."
-            className="overflow-hidden rounded-lg border border-ink-200 bg-surface"
-          >
-            <div className="flex items-baseline justify-between gap-3 border-b border-ink-200 px-5 py-3.5">
-              <p className="text-sm font-semibold text-ink-950">
-                Who is blocking close
-              </p>
-              <span className="font-mono text-[11px] text-ink-500">
-                Sample · March close
-              </span>
-            </div>
-
-            <div className="grid grid-cols-3 divide-x divide-ink-100 border-b border-ink-200">
-              {totals.map((total) => (
-                <div key={total.label} className="px-4 py-3 sm:px-5">
-                  <p className="text-2xl leading-none font-semibold tracking-tight text-ink-950 tabular-nums">
-                    {total.value}
-                  </p>
-                  <p className="mt-1.5 text-[11px] leading-tight text-ink-500">
-                    {total.label}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            <ul className="divide-y divide-ink-100">
-              {blockers.map((row) => (
-                <li key={row.client} className="px-5 py-3.5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-ink-950">
-                        {row.client}
-                      </p>
-                      <p className="mt-0.5 truncate text-xs text-ink-500">
-                        {row.detail}
-                      </p>
-                    </div>
-                    <StatusLabel tone={row.tone} className="shrink-0 text-xs">
-                      {row.status}
-                    </StatusLabel>
-                  </div>
-                  <div className="mt-2.5 flex items-center gap-3">
-                    <ProgressBar
-                      value={row.progress}
-                      tone={row.progress === 100 ? "success" : "brand"}
-                      size="sm"
-                      className="flex-1"
-                      label={`${row.client} upload progress`}
-                    />
-                    <span className="w-[6.5rem] shrink-0 text-right font-mono text-[11px] text-ink-500 tabular-nums">
-                      {row.received}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <p className="mt-3 text-xs text-ink-500">
-            Illustrative preview with sample client names.
-          </p>
+          <HeroSwitcher />
         </div>
       </div>
     </section>
