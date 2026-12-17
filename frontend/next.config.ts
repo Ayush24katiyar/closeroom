@@ -14,6 +14,16 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  async rewrites() {
+    const backendOrigin = process.env.BACKEND_ORIGIN?.trim().replace(/\/+$/, "");
+    if (!backendOrigin) return [];
+    return [
+      {
+        source: "/api/:path*",
+        destination: `${backendOrigin}/api/:path*`,
+      },
+    ];
+  },
   async headers() {
     return [
       {

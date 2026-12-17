@@ -1,6 +1,8 @@
-export const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"
-).replace(/\/+$/, "");
+const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
+const defaultApiUrl =
+  process.env.NODE_ENV === "production" ? "" : "http://localhost:8000";
+
+export const API_URL = (configuredApiUrl || defaultApiUrl).replace(/\/+$/, "");
 
 export const API_BASE = `${API_URL}/api/v1`;
 

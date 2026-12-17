@@ -168,6 +168,29 @@ uv run python -m app.seed_demo
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | Public site origin for canonical URLs, sitemap, JSON-LD |
 | `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED` | off unless `1` | Shows the "Continue with Google" button; backend must also have Google OAuth credentials. Restart the dev server after changing |
 
+## Deployment (Vercel + Render + Neon)
+
+The browser talks only to the Vercel domain. Vercel rewrites `/api/:path*` to the
+Render backend so the auth cookie stays first-party (`SameSite=lax`).
+
+- **Vercel:** set `BACKEND_ORIGIN=https://<render-service>.onrender.com` (used by
+  the rewrite in `frontend/next.config.ts`), `NEXT_PUBLIC_SITE_URL=https://<vercel-domain>`,
+  and `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=0`. Leave `NEXT_PUBLIC_API_URL` unset so the
+  app calls relative `/api/v1/...` paths through the rewrite.
+- **Render:** deploy the web service from `render.yaml`
+  (`python`, free plan, root `backend`). Set `DATABASE_URL` to the Neon connection
+  string (used as-is; libpq `postgres://`/`postgresql://` URLs and `sslmode` are
+  normalized automatically), `SECRET_KEY` to a random string of at least 32 chars,
+  `FRONTEND_URL` to the Vercel production URL, and `BACKEND_URL` to the Render URL.
+  Set `JOBS_TOKEN` if the hourly GitHub Actions job calls `/api/v1/jobs/run`.
+- **Neon:** use the pooled or direct connection string as `DATABASE_URL`. Run
+  migrations from `backend/` with `uv run alembic upgrade head` against that
+  `DATABASE_URL` (for example with it exported in your shell).
+- **Known gaps:** Render's free disk is ephemeral, so uploaded files under
+  `storage/uploads` are lost on redeploy/restart; configure `BREVO_API_KEY`,
+  `EMAIL_FROM_EMAIL` and `EMAIL_FROM_NAME` to send real email, otherwise sends stay
+  a development stub.
+
 ## Tests & checks
 
 ```powershell

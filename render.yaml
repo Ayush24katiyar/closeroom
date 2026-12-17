@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: closeroom-api
+    runtime: python
+    plan: free
+    region: singapore
+    repo: https://github.com/Ayush24katiyar/closeroom
+    branch: master
+    rootDir: backend
+    buildCommand: pip install uv && uv sync --frozen --no-dev
+    startCommand: uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-proxy-headers
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.3"
+      - key: ENVIRONMENT
+        value: production
+      - key: SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: BACKEND_URL
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: EMAIL_DNS_VALIDATION
+        value: "true"
+      - key: BILLING_ENABLED
+        value: "false"
+      - key: TRUSTED_PROXY_IPS
+        value: ""

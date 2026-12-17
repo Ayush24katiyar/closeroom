@@ -6,6 +6,8 @@ from pathlib import Path
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.db.url import normalize_database_url
+
 # backend/ directory — settings paths resolve against this, never against cwd.
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
@@ -72,6 +74,11 @@ class Settings(BaseSettings):
                 continue
             mapping[price_id] = plan
         return mapping
+
+    @field_validator("database_url")
+    @classmethod
+    def _normalize_database_url(cls, value: str) -> str:
+        return normalize_database_url(value)
 
     @field_validator("secret_key")
     @classmethod
