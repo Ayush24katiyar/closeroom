@@ -18,6 +18,7 @@ export interface LoginFormProps {
 }
 
 export function LoginForm({ initialError }: LoginFormProps = {}) {
+  const googleEnabled = process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === "1";
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -60,12 +61,17 @@ export function LoginForm({ initialError }: LoginFormProps = {}) {
         </Alert>
       ) : null}
 
-      <div className="mt-7">
-        <GoogleButton />
-        <AuthDivider />
-      </div>
+      {googleEnabled ? (
+        <div className="mt-7">
+          <GoogleButton />
+          <AuthDivider />
+        </div>
+      ) : null}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form
+        onSubmit={handleSubmit}
+        className={googleEnabled ? "space-y-4" : "mt-7 space-y-4"}
+      >
         <Field label="Email" required>
           <AuthInput
             type="email"

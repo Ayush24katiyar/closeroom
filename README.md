@@ -133,6 +133,7 @@ window.
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | Backend origin; clients call `${NEXT_PUBLIC_API_URL}/api/v1` with credentials |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | Public site origin for canonical URLs, sitemap, JSON-LD |
+| `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED` | off unless `1` | Shows the "Continue with Google" button; backend must also have Google OAuth credentials. Restart the dev server after changing |
 
 ## Tests & checks
 
@@ -213,8 +214,12 @@ Configure these backend env vars in `backend/.env` (see `backend/.env.example`):
 - Email (Brevo HTTPS API): `BREVO_API_KEY`, `EMAIL_FROM_EMAIL`, `EMAIL_FROM_NAME`.
   Without `BREVO_API_KEY` sends are a development stub: the recipient and subject are
   logged, the message is not sent, and the outbox row is marked sent.
-- Google sign-in: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BACKEND_URL`.
-  Register the OAuth redirect URI `{BACKEND_URL}/api/v1/auth/google/callback`.
+- Google sign-in: disabled by default. It turns on only when the backend has
+  `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BACKEND_URL` AND the frontend has
+  `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=1`. While disabled the button is hidden and the
+  `/api/v1/auth/google/*` endpoints refuse (503 `google_not_configured`, or redirect to
+  `/login?error=google` for the callback). Register the OAuth redirect URI
+  `{BACKEND_URL}/api/v1/auth/google/callback`.
 - Internal jobs: `JOBS_TOKEN`.
 
 Run both jobs (due reminders, then pending outbox emails) manually from `backend/`:
