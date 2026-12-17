@@ -62,35 +62,37 @@ export function FeatureGrid() {
       <div className="mx-auto w-full max-w-6xl px-6 py-16 sm:py-20">
         <div className="max-w-2xl">
           <p className="font-mono text-[11px] tracking-wide text-ink-500 uppercase">
-            Features
+            What’s included
           </p>
           <h2
             id="features-heading"
             className="mt-3 text-3xl font-semibold tracking-[-0.02em] text-ink-950 sm:text-4xl"
           >
-            A calmer way to collect client documents
+            Everything you need to close the month.
           </h2>
           <p className="mt-4 text-base leading-relaxed text-ink-600">
-            Six focused tools that replace the follow-up emails, the shared
-            drive folder and the spreadsheet of who sent what.
+            Six focused tools — included on every plan, with unlimited clients
+            and requests.
           </p>
         </div>
 
-        <div className="mt-12 grid border-t border-l border-ink-200 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid border-t border-ink-200 sm:grid-cols-2 sm:gap-x-12">
           {features.map((feature) => {
             const Icon = feature.icon;
             return (
               <article
                 key={feature.title}
-                className="border-r border-b border-ink-200 bg-surface p-6"
+                className="flex items-start gap-4 border-b border-ink-200 py-5"
               >
-                <Icon className="h-4 w-4 text-ink-400" />
-                <h3 className="mt-4 text-base font-semibold tracking-tight text-ink-950">
-                  {feature.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-ink-600">
-                  {feature.description}
-                </p>
+                <Icon className="mt-1 h-4 w-4 shrink-0 text-ink-400" />
+                <div>
+                  <h3 className="text-base font-semibold tracking-tight text-ink-950">
+                    {feature.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-600">
+                    {feature.description}
+                  </p>
+                </div>
               </article>
             );
           })}

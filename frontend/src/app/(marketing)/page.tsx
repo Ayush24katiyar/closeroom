@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BeforeAfter } from "@/components/marketing/before-after";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { Faq, type FaqItem } from "@/components/marketing/faq";
 import { FeatureGrid } from "@/components/marketing/feature-grid";
 import { Hero } from "@/components/marketing/hero";
 import { HowItWorks } from "@/components/marketing/how-it-works";
 import { PricingCards } from "@/components/marketing/pricing-cards";
+import { ScenarioPicker } from "@/components/marketing/scenario-picker";
 import { JsonLd } from "@/components/seo/json-ld";
 import { IconArrowRight, IconCheck } from "@/components/ui/icons";
 import { buildPageMetadata } from "@/lib/seo/metadata";
@@ -52,27 +54,18 @@ const homeFaqs: FaqItem[] = [
   },
 ];
 
-const outcomes = [
-  {
-    title: "Send one link instead of hunting through email threads",
-    description:
-      "Every request lists exactly what the client owes, with clear labels and a single due date.",
-  },
-  {
-    title: "See which client is holding up close",
-    description:
-      "The dashboard puts blockers, missing items and overdue days in one place — no spreadsheet round-up required.",
-  },
-  {
-    title: "Keep a record of every send, upload and approval",
-    description:
-      "The audit log captures who did what and when, so you’re not relying on memory.",
-  },
-  {
-    title: "No AI gimmicks and no per-client fees",
-    description:
-      "A focused portal with flat pricing from $29/mo, unlimited clients and unlimited requests on every plan.",
-  },
+const doesList = [
+  "Collect documents through one secure link per request",
+  "Send automatic reminders before and after the due date",
+  "Show which client and which items are blocking close",
+  "Record approvals, change requests and uploads in an audit log",
+];
+
+const doesntList = [
+  "Bookkeeping or accounting",
+  "Tax filing or payroll",
+  "Invoicing or e-signatures",
+  "AI gimmicks",
 ];
 
 function SmallFirmsBand() {
@@ -100,21 +93,44 @@ function SmallFirmsBand() {
           </p>
         </div>
 
-        <ul className="divide-y divide-ink-800 border-y border-ink-800">
-          {outcomes.map((outcome) => (
-            <li key={outcome.title} className="flex items-start gap-4 py-5">
-              <IconCheck className="mt-1 h-4 w-4 shrink-0 text-brand-400" />
-              <div>
-                <h3 className="text-base font-semibold tracking-tight text-paper">
-                  {outcome.title}
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink-300">
-                  {outcome.description}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div className="grid gap-8 sm:grid-cols-2 lg:gap-10">
+          <div>
+            <p className="font-mono text-[11px] tracking-[0.14em] text-accent-300 uppercase">
+              [ What CloseRoom does ]
+            </p>
+            <ul className="mt-4 space-y-3">
+              {doesList.map((item) => (
+                <li key={item} className="flex items-start gap-3">
+                  <IconCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" />
+                  <span className="text-sm leading-relaxed text-ink-200">
+                    {item}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <p className="font-mono text-[11px] tracking-[0.14em] text-ink-400 uppercase">
+              [ What it doesn’t do ]
+            </p>
+            <ul className="mt-4 space-y-3">
+              {doesntList.map((item) => (
+                <li key={item} className="flex items-start gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="mt-0.5 font-mono text-xs text-ink-500"
+                  >
+                    —
+                  </span>
+                  <span className="text-sm leading-relaxed text-ink-300">
+                    {item}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -167,6 +183,8 @@ export default function HomePage() {
       <main id="main-content" className="flex-1">
         <Hero />
         <HowItWorks />
+        <BeforeAfter />
+        <ScenarioPicker />
         <FeatureGrid />
         <SmallFirmsBand />
         <PricingTeaser />
