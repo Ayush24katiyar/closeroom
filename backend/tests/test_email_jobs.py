@@ -3,6 +3,7 @@
 from app.core.config import settings
 from app.jobs import process_emails, run_jobs
 from app.models.email import EmailOutbox
+from app.repositories.email_outbox_repo import EmailOutboxRepository
 from app.services.email_service import process_pending_emails
 
 
@@ -120,6 +121,26 @@ async def test_process_emails_job_run_commits(db_session, test_database):
         assert stored is not None
         assert stored.sent_at is not None
         assert stored.body == "[redacted after sending]"
+
+
+async def test_list_pending_skips_rows_locked_by_another_drain(
+    db_session, test_database
+):
+    row = await _add_outbox(db_session, to_email="lock@example.com")
+    await db_session.commit()
+
+    async with test_database.sessionmaker() as first:
+        locked = await EmailOutboxRepository(first).list_pending()
+        assert [item.id for item in locked] == [row.id]
+
+        async with test_database.sessionmaker() as second:
+            assert await EmailOutboxRepository(second).list_pending() == []
+
+        await first.commit()
+
+    async with test_database.sessionmaker() as third:
+        visible = await EmailOutboxRepository(third).list_pending()
+        assert [item.id for item in visible] == [row.id]
 
 
 async def test_run_jobs_combined_cli_runs_both_processors(db_session, test_database):

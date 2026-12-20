@@ -208,7 +208,7 @@ Rules:
 - Login lookup must apply `normalize_email()` to the submitted email before querying users. Unverified users can log in and call `/auth/me` but business routes return `403 email_not_verified` until they confirm via `/auth/email/verify/confirm`.
 - `UserOut.email` is always lowercase. `AuthResponse.firm` is the user's firm.
 - Register / login / password change issue the cookie with `set_auth_cookie(response, token)` from `app/api/cookies.py`; the token is `create_access_token(user.id, firm.id, token_version=user.token_version)`. `GET /auth/me` never sets a cookie. Logout bumps `token_version` and uses `clear_auth_cookie(response)`.
-- Verification/reauth/reset codes are 6 digits, stored hashed, expire after 10 minutes, allow 5 failed attempts, and enforce a 60 second resend cooldown (`429 rate_limited`).
+- Verification/reauth/reset codes are 6 digits, stored hashed, expire after 10 minutes, allow 5 failed attempts, and enforce a 45 second resend cooldown (`429 rate_limited`).
 - Audit: `user.registered` (see §4).
 
 ### 3.3 Clients (builder B — router prefix `/clients`)

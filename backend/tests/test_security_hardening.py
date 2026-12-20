@@ -1,14 +1,16 @@
 """Security hardening pass 1: sessions, reauth, rate limits, hardening, OTP race."""
 
+import asyncio
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from pydantic import ValidationError
 from sqlalchemy import select, update
 
 from app.core.config import Settings, settings
+from app.core.errors import AppError
 from app.core.rate_limit import limiter, reset_rate_limits
 from app.core.security import create_access_token, decode_access_token
 from app.main import create_app
@@ -22,6 +24,7 @@ from app.services.email_service import (
     send_reminder_email,
     send_verification_code_email,
 )
+from app.services import verification_service
 from app.services.verification_service import issue_code, verify_code
 
 
@@ -344,6 +347,64 @@ async def test_forgot_password_rate_limit_blocks_sixth_attempt(
     assert blocked.json()["code"] == "rate_limited"
 
 
+async def test_change_password_rate_limit_blocks_eleventh_attempt(
+    api_client, monkeypatch
+):
+    payload, _ = await _register(api_client)
+    monkeypatch.setattr(settings, "rate_limit_enabled", True)
+    reset_rate_limits()
+
+    for _ in range(10):
+        response = await api_client.post(
+            "/auth/password/change",
+            json={
+                "current_password": "wrong-password",
+                "new_password": "brand-new-password-1",
+            },
+        )
+        assert response.status_code == 400
+
+    blocked = await api_client.post(
+        "/auth/password/change",
+        json={
+            "current_password": payload["password"],
+            "new_password": "brand-new-password-1",
+        },
+    )
+    assert blocked.status_code == 429
+    assert blocked.json()["code"] == "rate_limited"
+
+
+async def test_reset_password_rate_limit_blocks_eleventh_attempt(
+    api_client, monkeypatch
+):
+    monkeypatch.setattr(settings, "rate_limit_enabled", True)
+    reset_rate_limits()
+    email = _unique_email("resetlimit")
+
+    for _ in range(10):
+        response = await api_client.post(
+            "/auth/password/reset",
+            json={
+                "email": email,
+                "code": "123456",
+                "new_password": "reset-password-1",
+            },
+        )
+        assert response.status_code == 400
+
+    blocked = await api_client.post(
+        "/auth/password/reset",
+        json={
+            "email": email,
+            "code": "123456",
+            "new_password": "reset-password-1",
+        },
+    )
+    assert blocked.status_code == 429
+    assert blocked.json()["code"] == "rate_limited"
+
+
 # ----------------------------------------------------------- timing equalization
 
 
@@ -469,10 +530,18 @@ async def test_verify_code_rejects_when_consumed_concurrently(
     assert code is not None
     await db_session.commit()
 
-    original = VerificationRepository.get_latest_active
-
-    async def racing_get_latest_active(self, *args, **kwargs):
-        row = await original(self, *args, **kwargs)
+    async def racing_get_latest_active(self, user_id, purpose, *, email=None):
+        stmt = select(VerificationCode).where(
+            VerificationCode.user_id == user_id,
+            VerificationCode.purpose == purpose,
+            VerificationCode.consumed_at.is_(None),
+        )
+        if email is not None:
+            stmt = stmt.where(VerificationCode.email == email)
+        stmt = stmt.order_by(
+            VerificationCode.created_at.desc(), VerificationCode.id.desc()
+        ).limit(1)
+        row = await self.session.scalar(stmt)
         if row is not None:
             async with test_database.sessionmaker() as other:
                 await other.execute(
@@ -495,3 +564,208 @@ async def test_verify_code_rejects_when_consumed_concurrently(
             code=code,
         )
     assert getattr(exc_info.value, "code", None) == "invalid_code"
+
+
+async def test_concurrent_issue_and_verify_do_not_deadlock(
+    db_session, test_database
+):
+    firm = Firm(name=f"Deadlock Firm {uuid.uuid4().hex[:8]}")
+    db_session.add(firm)
+    await db_session.flush()
+    user = User(
+        firm_id=firm.id,
+        email=_unique_email("deadlock"),
+        password_hash=None,
+        full_name="Deadlock User",
+        role="owner",
+    )
+    db_session.add(user)
+    await db_session.flush()
+    old_code = await issue_code(
+        db_session, user_id=user.id, email=user.email, purpose="verify_email"
+    )
+    assert old_code is not None
+    await db_session.commit()
+
+    async with test_database.sessionmaker() as session:
+        await session.execute(
+            update(VerificationCode)
+            .where(VerificationCode.user_id == user.id)
+            .values(created_at=datetime.now(timezone.utc) - timedelta(seconds=60))
+        )
+        await session.commit()
+
+    issuer_ready = asyncio.Event()
+    release_issuer = asyncio.Event()
+    issued: dict[str, str] = {}
+
+    async def issuer() -> tuple[str, str | None]:
+        async with test_database.sessionmaker() as session:
+            new_code = await issue_code(
+                session,
+                user_id=user.id,
+                email=user.email,
+                purpose="verify_email",
+                enforce_cooldown=False,
+            )
+            assert new_code is not None
+            issued["code"] = new_code
+            issuer_ready.set()
+            await release_issuer.wait()
+            await session.commit()
+            return ("issued", new_code)
+
+    async def verifier() -> tuple[str, str | None]:
+        await issuer_ready.wait()
+        wrong = "000000" if issued["code"] != "000000" else "111111"
+        async with test_database.sessionmaker() as session:
+            try:
+                await verify_code(
+                    session,
+                    user_id=user.id,
+                    email=user.email,
+                    purpose="verify_email",
+                    code=wrong,
+                )
+            except AppError as exc:
+                assert exc.code == "invalid_code"
+                return ("invalid_code", None)
+            await session.commit()
+            return ("verified", None)
+
+    issuer_task = asyncio.create_task(issuer())
+    await asyncio.wait_for(issuer_ready.wait(), timeout=5)
+    verifier_task = asyncio.create_task(verifier())
+    await asyncio.sleep(0.05)
+    release_issuer.set()
+    results = await asyncio.wait_for(
+        asyncio.gather(issuer_task, verifier_task), timeout=10
+    )
+
+    assert results[0][0] == "issued"
+    assert results[1][0] == "invalid_code"
+
+
+async def test_concurrent_issue_code_cooldown_allows_only_one(
+    db_session, test_database
+):
+    firm = Firm(name=f"Cooldown Firm {uuid.uuid4().hex[:8]}")
+    db_session.add(firm)
+    await db_session.flush()
+    user = User(
+        firm_id=firm.id,
+        email=_unique_email("cooldownrace"),
+        password_hash=None,
+        full_name="Cooldown User",
+        role="owner",
+    )
+    db_session.add(user)
+    await db_session.flush()
+    first_code = await issue_code(
+        db_session, user_id=user.id, email=user.email, purpose="verify_email"
+    )
+    assert first_code is not None
+    await db_session.commit()
+
+    async with test_database.sessionmaker() as session:
+        await session.execute(
+            update(VerificationCode)
+            .where(VerificationCode.user_id == user.id)
+            .values(created_at=datetime.now(timezone.utc) - timedelta(seconds=60))
+        )
+        await session.commit()
+
+    barrier = asyncio.Barrier(2)
+
+    async def attempt() -> tuple[str, str | None]:
+        async with test_database.sessionmaker() as session:
+            await barrier.wait()
+            try:
+                new_code = await issue_code(
+                    session,
+                    user_id=user.id,
+                    email=user.email,
+                    purpose="verify_email",
+                    enforce_cooldown=True,
+                )
+            except AppError as exc:
+                await session.rollback()
+                assert exc.code == "rate_limited"
+                return ("rate_limited", None)
+            await session.commit()
+            return ("issued", new_code)
+
+    results = await asyncio.wait_for(
+        asyncio.gather(attempt(), attempt()), timeout=10
+    )
+
+    assert sorted(kind for kind, _ in results) == ["issued", "rate_limited"]
+    async with test_database.sessionmaker() as fresh:
+        rows = list(
+            await fresh.scalars(
+                select(VerificationCode)
+                .where(VerificationCode.user_id == user.id)
+                .order_by(VerificationCode.created_at.asc())
+            )
+        )
+        assert len(rows) == 2
+        assert rows[0].consumed_at is not None
+        assert rows[1].consumed_at is None
+
+
+async def test_verify_code_lockout_holds_under_concurrent_wrong_guesses(
+    db_session, test_database, monkeypatch
+):
+    firm = Firm(name=f"Lockout Firm {uuid.uuid4().hex[:8]}")
+    db_session.add(firm)
+    await db_session.flush()
+    user = User(
+        firm_id=firm.id,
+        email=_unique_email("lockout"),
+        password_hash=None,
+        full_name="Lockout User",
+        role="owner",
+    )
+    db_session.add(user)
+    await db_session.flush()
+    code = await issue_code(
+        db_session, user_id=user.id, email=user.email, purpose="verify_email"
+    )
+    assert code is not None
+    await db_session.commit()
+    wrong = "000000" if code != "000000" else "111111"
+
+    original_verify = verification_service.verify_password
+    calls = 0
+
+    def counting_verify(plain: str, hashed: str) -> bool:
+        nonlocal calls
+        calls += 1
+        return original_verify(plain, hashed)
+
+    monkeypatch.setattr(verification_service, "verify_password", counting_verify)
+
+    async def worker() -> str:
+        async with test_database.sessionmaker() as session:
+            try:
+                await verify_code(
+                    session,
+                    user_id=user.id,
+                    email=user.email,
+                    purpose="verify_email",
+                    code=wrong,
+                )
+            except AppError as exc:
+                assert exc.code == "invalid_code"
+                return "invalid"
+            return "ok"
+
+    results = await asyncio.gather(*(worker() for _ in range(12)))
+
+    assert results == ["invalid"] * 12
+    assert calls <= 5
+    async with test_database.sessionmaker() as fresh:
+        row = await fresh.scalar(select(VerificationCode))
+        assert row is not None
+        assert row.attempts == 5
+        assert row.consumed_at is None

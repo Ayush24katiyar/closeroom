@@ -22,5 +22,6 @@ class EmailOutboxRepository:
             )
             .order_by(EmailOutbox.created_at.asc(), EmailOutbox.id.asc())
             .limit(limit)
+            .with_for_update(skip_locked=True)
         )
         return list(await self.session.scalars(stmt))

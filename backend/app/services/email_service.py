@@ -1,6 +1,6 @@
-"""Outbound email: messages are queued in ``email_outbox`` (no real transport yet).
+"""Outbound email: messages are queued in ``email_outbox`` and delivered by a transport.
 
-Bodies are plain text so any future transport (SMTP, provider API) can send them as-is.
+Bodies are plain text so SMTP or a provider API can send them as-is.
 """
 
 import logging

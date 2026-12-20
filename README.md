@@ -267,9 +267,13 @@ complete; Phase 4 adversarial review remains open.
 
 Configure these backend env vars in `backend/.env` (see `backend/.env.example`):
 
-- Email (Brevo HTTPS API): `BREVO_API_KEY`, `EMAIL_FROM_EMAIL`, `EMAIL_FROM_NAME`.
-  Without `BREVO_API_KEY` sends are a development stub: the recipient and subject are
-  logged, the message is not sent, and the outbox row is marked sent.
+- Email: SMTP (Brevo free SMTP: `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=587`,
+  `SMTP_USERNAME`, `SMTP_PASSWORD`) or the Brevo HTTPS API fallback (`BREVO_API_KEY`),
+  plus `EMAIL_FROM_EMAIL` (must be a verified Brevo sender) and `EMAIL_FROM_NAME`.
+  When a real transport is configured, OTP verification and password-reset emails are
+  sent immediately in the background; otherwise sends are a development stub: the
+  recipient and subject are logged, the message is not sent, and the outbox row is
+  marked sent.
 - Google sign-in: disabled by default. It turns on only when the backend has
   `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BACKEND_URL` AND the frontend has
   `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=1`. While disabled the button is hidden and the

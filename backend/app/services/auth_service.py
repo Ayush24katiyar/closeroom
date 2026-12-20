@@ -239,6 +239,7 @@ async def reset_password(
 ) -> None:
     user = await UserRepository(session).get_by_email(normalize_email(email))
     if user is None:
+        verify_password(code, _dummy_password_hash())
         raise _invalid_code_error()
     await verify_code(
         session,

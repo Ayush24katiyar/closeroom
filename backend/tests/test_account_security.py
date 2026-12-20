@@ -190,7 +190,7 @@ async def test_email_verify_request_cooldown_returns_429(api_client):
 
     assert response.status_code == 429
     assert response.json() == {
-        "detail": "Please wait a minute before requesting another code.",
+        "detail": "Please wait 45 seconds before requesting another code.",
         "code": "rate_limited",
     }
 

@@ -22,7 +22,7 @@ import {
 } from "@/lib/api/auth";
 import { ApiError, errorMessage } from "@/lib/api/http";
 
-const REAUTH_COOLDOWN_SECONDS = 60;
+const REAUTH_COOLDOWN_SECONDS = 45;
 const CARD_STYLES = "rounded-xl border border-ink-200 bg-surface p-5 sm:p-6";
 const SECTION_TITLE_STYLES =
   "text-base font-semibold tracking-tight text-ink-950";
@@ -45,6 +45,7 @@ export function SettingsView() {
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [resendSubmitting, setResendSubmitting] = useState(false);
   const [verifySubmitting, setVerifySubmitting] = useState(false);
+  const [verifyResendCooldown, setVerifyResendCooldown] = useState(0);
 
   const [newEmail, setNewEmail] = useState("");
   const [emailChangePassword, setEmailChangePassword] = useState("");
@@ -55,6 +56,9 @@ export function SettingsView() {
   );
   const [emailChangeSubmitting, setEmailChangeSubmitting] = useState(false);
   const [emailConfirmSubmitting, setEmailConfirmSubmitting] = useState(false);
+  const [emailChangeResendSubmitting, setEmailChangeResendSubmitting] =
+    useState(false);
+  const [emailChangeCooldown, setEmailChangeCooldown] = useState(0);
 
   const [emailReauthCode, setEmailReauthCode] = useState("");
   const [emailReauthSent, setEmailReauthSent] = useState(false);
@@ -85,6 +89,8 @@ export function SettingsView() {
 
   const emailReauthCooling = emailReauthCooldown > 0;
   const passwordReauthCooling = passwordReauthCooldown > 0;
+  const verifyResendCooling = verifyResendCooldown > 0;
+  const emailChangeCooling = emailChangeCooldown > 0;
 
   useEffect(() => {
     if (!emailReauthCooling) return;
@@ -105,6 +111,26 @@ export function SettingsView() {
     }, 1000);
     return () => window.clearInterval(timer);
   }, [passwordReauthCooling]);
+
+  useEffect(() => {
+    if (!verifyResendCooling) return;
+    const timer = window.setInterval(() => {
+      setVerifyResendCooldown((remaining) =>
+        remaining <= 1 ? 0 : remaining - 1,
+      );
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [verifyResendCooling]);
+
+  useEffect(() => {
+    if (!emailChangeCooling) return;
+    const timer = window.setInterval(() => {
+      setEmailChangeCooldown((remaining) =>
+        remaining <= 1 ? 0 : remaining - 1,
+      );
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [emailChangeCooling]);
 
   if (!session) return null;
   const { user } = session;
@@ -130,7 +156,7 @@ export function SettingsView() {
   }
 
   async function handleResendVerification() {
-    if (resendSubmitting) return;
+    if (resendSubmitting || verifyResendCooling) return;
 
     setVerifyError(null);
     setEmailSuccess(null);
@@ -140,8 +166,12 @@ export function SettingsView() {
     try {
       await resendVerification();
       setVerifySentNote(true);
+      setVerifyResendCooldown(REAUTH_COOLDOWN_SECONDS);
     } catch (err) {
       setVerifyError(errorMessage(err));
+      if (err instanceof ApiError && err.status === 429) {
+        setVerifyResendCooldown(REAUTH_COOLDOWN_SECONDS);
+      }
     } finally {
       setResendSubmitting(false);
     }
@@ -160,6 +190,7 @@ export function SettingsView() {
       setVerifyCode("");
       setVerifyFormOpen(false);
       setVerifySentNote(false);
+      setVerifyResendCooldown(0);
       setEmailSuccess("Email verified.");
     } catch (err) {
       setVerifyError(errorMessage(err));
@@ -230,10 +261,49 @@ export function SettingsView() {
       setEmailChangeCode("");
       setEmailReauthCode("");
       setEmailChangeSent(true);
+      if (user.has_password) {
+        setEmailChangeCooldown(REAUTH_COOLDOWN_SECONDS);
+      }
     } catch (err) {
       setEmailChangeError(errorMessage(err));
+      if (
+        user.has_password &&
+        err instanceof ApiError &&
+        err.status === 429
+      ) {
+        setEmailChangeCooldown(REAUTH_COOLDOWN_SECONDS);
+      }
     } finally {
       setEmailChangeSubmitting(false);
+    }
+  }
+
+  async function handleResendEmailChange() {
+    if (
+      emailChangeResendSubmitting ||
+      emailChangeCooling ||
+      !user.has_password
+    ) {
+      return;
+    }
+
+    setEmailChangeError(null);
+    setEmailSuccess(null);
+    setEmailChangeResendSubmitting(true);
+    try {
+      await requestEmailChange({
+        new_email: newEmail.trim(),
+        current_password: emailChangePassword,
+      });
+      setEmailChangeCode("");
+      setEmailChangeCooldown(REAUTH_COOLDOWN_SECONDS);
+    } catch (err) {
+      setEmailChangeError(errorMessage(err));
+      if (err instanceof ApiError && err.status === 429) {
+        setEmailChangeCooldown(REAUTH_COOLDOWN_SECONDS);
+      }
+    } finally {
+      setEmailChangeResendSubmitting(false);
     }
   }
 
@@ -259,6 +329,7 @@ export function SettingsView() {
       setEmailReauthSent(false);
       setEmailReauthError(null);
       setEmailChangeSent(false);
+      setEmailChangeCooldown(0);
       setEmailSuccess(`Email updated to ${targetEmail}.`);
     } catch (err) {
       setEmailChangeError(errorMessage(err));
@@ -276,6 +347,7 @@ export function SettingsView() {
     setEmailReauthError(null);
     setEmailChangeSent(false);
     setEmailChangeError(null);
+    setEmailChangeCooldown(0);
   }
 
   async function handlePasswordSubmit(event: FormEvent<HTMLFormElement>) {
@@ -309,6 +381,7 @@ export function SettingsView() {
         setPasswordReauthCode("");
         setPasswordReauthSent(false);
         setPasswordReauthError(null);
+        setPasswordReauthCooldown(0);
         setPasswordSuccess("Password set.");
       }
       setCurrentPassword("");
@@ -415,9 +488,12 @@ export function SettingsView() {
                 variant="outline"
                 className="mt-4"
                 loading={resendSubmitting}
+                disabled={resendSubmitting || verifyResendCooling}
                 onClick={() => void handleResendVerification()}
               >
-                Send verification code
+                {verifyResendCooling
+                  ? `Resend in ${verifyResendCooldown}s`
+                  : "Send verification code"}
               </Button>
             ) : (
               <form onSubmit={handleVerifySubmit} className="mt-4 space-y-4">
@@ -454,9 +530,12 @@ export function SettingsView() {
                     type="button"
                     variant="outline"
                     loading={resendSubmitting}
+                    disabled={resendSubmitting || verifyResendCooling}
                     onClick={() => void handleResendVerification()}
                   >
-                    Resend code
+                    {verifyResendCooling
+                      ? `Resend in ${verifyResendCooldown}s`
+                      : "Resend code"}
                   </Button>
                 </div>
               </form>
@@ -597,12 +676,34 @@ export function SettingsView() {
                   <Button
                     type="button"
                     variant="outline"
-                    disabled={emailConfirmSubmitting}
+                    disabled={
+                      emailConfirmSubmitting || emailChangeResendSubmitting
+                    }
                     onClick={handleCancelEmailChange}
                   >
                     Cancel
                   </Button>
                 </div>
+                {user.has_password ? (
+                  <div className="pt-1 text-center">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      loading={emailChangeResendSubmitting}
+                      disabled={
+                        emailChangeResendSubmitting ||
+                        emailChangeCooling ||
+                        emailConfirmSubmitting
+                      }
+                      onClick={() => void handleResendEmailChange()}
+                    >
+                      {emailChangeCooling
+                        ? `Resend in ${emailChangeCooldown}s`
+                        : "Resend code"}
+                    </Button>
+                  </div>
+                ) : null}
               </form>
             )}
           </div>

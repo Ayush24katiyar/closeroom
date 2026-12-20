@@ -1,7 +1,7 @@
 """One-time email verification / password reset codes.
 
 Codes are 6 digits, stored only as argon2 hashes, expire after 10 minutes,
-allow 5 failed attempts and enforce a 60 second resend cooldown per purpose.
+allow 5 failed attempts and enforce a 45 second resend cooldown per purpose.
 """
 
 import secrets
@@ -14,11 +14,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import AppError
 from app.core.security import hash_password, normalize_email, verify_password
 from app.models.verification import VerificationCode
-from app.repositories.verification_repo import VerificationRepository
+from app.repositories.verification_repo import VerificationRepository, lock_user_codes
 
 CODE_TTL_MINUTES = 10
 MAX_ATTEMPTS = 5
-RESEND_COOLDOWN_SECONDS = 60
+RESEND_COOLDOWN_SECONDS = 45
 
 PURPOSE_VERIFY_EMAIL = "verify_email"
 PURPOSE_CHANGE_EMAIL = "change_email"
@@ -46,10 +46,12 @@ async def issue_code(
 ) -> str | None:
     """Create a fresh 6-digit code and return the plaintext once.
 
-    With ``enforce_cooldown`` a request within 60s of an active code raises 429;
+    With ``enforce_cooldown`` a request within 45s of an active code raises 429;
     otherwise it returns None without creating a code.
     """
     now = datetime.now(timezone.utc)
+    # Serialize concurrent issue requests for the same user so only one can pass cooldown.
+    await lock_user_codes(session, user_id)
     repo = VerificationRepository(session)
     active = await repo.list_active(user_id, purpose)
     if active:
@@ -57,7 +59,7 @@ async def issue_code(
         if (now - latest_created_at).total_seconds() < RESEND_COOLDOWN_SECONDS:
             if enforce_cooldown:
                 raise AppError(
-                    "Please wait a minute before requesting another code.",
+                    "Please wait 45 seconds before requesting another code.",
                     status_code=429,
                     code="rate_limited",
                 )
@@ -101,7 +103,10 @@ async def verify_code(
     if not verify_password(code, row.code_hash):
         await session.execute(
             update(VerificationCode)
-            .where(VerificationCode.id == row.id)
+            .where(
+                VerificationCode.id == row.id,
+                VerificationCode.attempts < MAX_ATTEMPTS,
+            )
             .values(attempts=VerificationCode.attempts + 1)
             .execution_options(synchronize_session=False)
         )

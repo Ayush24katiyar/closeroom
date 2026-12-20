@@ -13,7 +13,7 @@ on:
 jobs:
   run-jobs:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     concurrency:
       group: jobs
       cancel-in-progress: false
@@ -28,4 +28,18 @@ jobs:
             echo "::error::BACKEND_URL and JOBS_TOKEN repository secrets must be set." >&2
             exit 1
           fi
-          curl -fsS --max-time 180 --retry 1 -X POST "${BACKEND_URL%/}/api/v1/jobs/run" -H "X-Jobs-Token: ${JOBS_TOKEN}"
+          success=0
+          for attempt in 1 2 3 4; do
+            if curl -fsS --max-time 120 -X POST "${BACKEND_URL%/}/api/v1/jobs/run" -H "X-Jobs-Token: ${JOBS_TOKEN}"; then
+              success=1
+              break
+            fi
+            echo "::warning::Jobs request attempt ${attempt}/4 failed (Render may be cold-starting)." >&2
+            if [ "${attempt}" -lt 4 ]; then
+              sleep 15
+            fi
+          done
+          if [ "${success}" -ne 1 ]; then
+            echo "::error::Jobs request failed after 4 attempts; backend unavailable or returned 502." >&2
+            exit 1
+          fi

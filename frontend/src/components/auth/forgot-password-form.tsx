@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { AuthInput } from "@/components/auth/auth-input";
@@ -10,7 +10,9 @@ import { Field } from "@/components/ui/field";
 import { IconArrowRight } from "@/components/ui/icons";
 import { Spinner } from "@/components/ui/spinner";
 import { forgotPassword, resetPassword } from "@/lib/api/auth";
-import { errorMessage } from "@/lib/api/http";
+import { ApiError, errorMessage } from "@/lib/api/http";
+
+const RESEND_COOLDOWN_SECONDS = 45;
 
 type Step = 1 | 2 | 3;
 
@@ -23,6 +25,18 @@ export function ForgotPasswordForm() {
   const [error, setError] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+
+  const cooling = cooldown > 0;
+
+  useEffect(() => {
+    if (!cooling) return;
+    const timer = window.setInterval(() => {
+      setCooldown((remaining) => (remaining <= 1 ? 0 : remaining - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooling]);
 
   async function handleSendCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,11 +49,30 @@ export function ForgotPasswordForm() {
       setCode("");
       setNewPassword("");
       setConfirmPassword("");
+      setCooldown(RESEND_COOLDOWN_SECONDS);
       setStep(2);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleResendCode() {
+    if (resending || cooling) return;
+    setError(null);
+    setResending(true);
+    try {
+      await forgotPassword({ email: email.trim() });
+      setCode("");
+      setCooldown(RESEND_COOLDOWN_SECONDS);
+    } catch (err) {
+      setError(errorMessage(err));
+      if (err instanceof ApiError && err.status === 429) {
+        setCooldown(RESEND_COOLDOWN_SECONDS);
+      }
+    } finally {
+      setResending(false);
     }
   }
 
@@ -76,7 +109,14 @@ export function ForgotPasswordForm() {
     setConfirmPassword("");
     setError(null);
     setConfirmError(null);
+    setCooldown(0);
   }
+
+  const resendLabel = cooling
+    ? `Resend in ${cooldown}s`
+    : resending
+      ? "Sending…"
+      : "Resend code";
 
   const submitButtonStyles =
     "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand-700 px-6 text-sm font-medium text-paper transition-colors duration-150 hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-70";
@@ -224,7 +264,18 @@ export function ForgotPasswordForm() {
                 type="button"
                 variant="ghost"
                 size="sm"
-                disabled={submitting}
+                disabled={resending || cooling || submitting}
+                onClick={() => void handleResendCode()}
+              >
+                {resendLabel}
+              </Button>
+            </div>
+            <div className="pt-1 text-center">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={submitting || resending}
                 onClick={handleTryDifferentEmail}
               >
                 Try a different email

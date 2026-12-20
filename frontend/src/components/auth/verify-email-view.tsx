@@ -18,7 +18,7 @@ import {
 } from "@/lib/api/auth";
 import { ApiError, errorMessage } from "@/lib/api/http";
 
-const RESEND_COOLDOWN_SECONDS = 60;
+const RESEND_COOLDOWN_SECONDS = 45;
 
 export function VerifyEmailView() {
   const router = useRouter();

@@ -1,11 +1,21 @@
 """Data access for verification codes."""
 
+import hashlib
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.verification import VerificationCode
+
+
+async def lock_user_codes(session: AsyncSession, user_id: UUID) -> None:
+    """Serialize all verification-code operations for one user via an advisory xact lock."""
+    digest = hashlib.blake2b(
+        f"verification-codes:{user_id}".encode(), digest_size=8
+    ).digest()
+    key = int.from_bytes(digest, "big", signed=True)
+    await session.execute(select(func.pg_advisory_xact_lock(key)))
 
 
 class VerificationRepository:
@@ -38,6 +48,7 @@ class VerificationRepository:
         *,
         email: str | None = None,
     ) -> VerificationCode | None:
+        await lock_user_codes(self.session, user_id)
         stmt = select(VerificationCode).where(
             VerificationCode.user_id == user_id,
             VerificationCode.purpose == purpose,
@@ -45,7 +56,11 @@ class VerificationRepository:
         )
         if email is not None:
             stmt = stmt.where(VerificationCode.email == email)
-        stmt = stmt.order_by(
-            VerificationCode.created_at.desc(), VerificationCode.id.desc()
-        ).limit(1)
+        stmt = (
+            stmt.order_by(
+                VerificationCode.created_at.desc(), VerificationCode.id.desc()
+            )
+            .limit(1)
+            .with_for_update()
+        )
         return await self.session.scalar(stmt)

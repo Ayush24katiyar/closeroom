@@ -4,9 +4,9 @@ import secrets
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
 from fastapi.responses import RedirectResponse
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.cookies import clear_auth_cookie, set_auth_cookie
 from app.api.deps import AuthContext, _extract_token, get_current_auth, get_verified_auth
@@ -18,6 +18,7 @@ from app.core.security import (
     normalize_email,
 )
 from app.db.session import get_db
+from app.jobs import process_emails
 from app.models.user import User
 from app.schemas.auth import (
     AuthResponse,
@@ -32,9 +33,22 @@ from app.schemas.auth import (
     ResetPasswordRequest,
     UpdateProfileRequest,
 )
-from app.services import auth_service, google_oauth_service
+from app.services import auth_service, email_transport, google_oauth_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+async def _schedule_otp_email(
+    background_tasks: BackgroundTasks,
+    session: AsyncSession,
+) -> None:
+    """Send freshly queued OTP emails immediately when a real transport is configured."""
+    if not email_transport.is_configured():
+        return
+    # Commit first so the background task's separate session sees the outbox row.
+    await session.commit()
+    factory = async_sessionmaker(bind=session.bind, expire_on_commit=False)
+    background_tasks.add_task(process_emails.dispatch_pending, factory)
 
 
 def _frontend_url(path: str) -> str:
@@ -60,6 +74,7 @@ async def register(
     payload: RegisterRequest,
     request: Request,
     response: Response,
+    background_tasks: BackgroundTasks,
     session: AsyncSession = Depends(get_db),
 ) -> AuthResponse:
     enforce_rate_limit(f"register:ip:{client_ip(request)}", 30, 3600)
@@ -74,6 +89,7 @@ async def register(
         response,
         create_access_token(result.user.id, result.firm.id, token_version=result.user.token_version),
     )
+    await _schedule_otp_email(background_tasks, session)
     return result
 
 
@@ -149,9 +165,12 @@ async def update_me(
 @router.post("/password/change", status_code=status.HTTP_204_NO_CONTENT)
 async def change_password(
     payload: ChangePasswordRequest,
+    request: Request,
     auth: AuthContext = Depends(get_current_auth),
     session: AsyncSession = Depends(get_db),
 ) -> Response:
+    enforce_rate_limit(f"change-password:user:{auth.user.id}", 10, 600)
+    enforce_rate_limit(f"change-password:ip:{client_ip(request)}", 20, 600)
     await auth_service.change_password(
         session,
         user=auth.user,
@@ -173,6 +192,7 @@ async def change_password(
 async def forgot_password(
     payload: ForgotPasswordRequest,
     request: Request,
+    background_tasks: BackgroundTasks,
     session: AsyncSession = Depends(get_db),
 ) -> Response:
     email_key = normalize_email(payload.email)
@@ -180,6 +200,7 @@ async def forgot_password(
     enforce_rate_limit(f"forgot:email:{email_key}", 5, 900)
     enforce_rate_limit(f"forgot:ip:{ip}", 15, 900)
     await auth_service.forgot_password(session, email=payload.email)
+    await _schedule_otp_email(background_tasks, session)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -190,6 +211,9 @@ async def reset_password(
     session: AsyncSession = Depends(get_db),
 ) -> Response:
     enforce_rate_limit(f"reset:ip:{client_ip(request)}", 20, 900)
+    enforce_rate_limit(
+        f"reset:email:{normalize_email(payload.email)}", 10, 900
+    )
     await auth_service.reset_password(
         session,
         email=payload.email,
@@ -203,6 +227,7 @@ async def reset_password(
 async def request_email_change(
     payload: RequestEmailChangeRequest,
     request: Request,
+    background_tasks: BackgroundTasks,
     auth: AuthContext = Depends(get_current_auth),
     session: AsyncSession = Depends(get_db),
 ) -> Response:
@@ -216,6 +241,7 @@ async def request_email_change(
         current_password=payload.current_password,
         code=payload.code,
     )
+    await _schedule_otp_email(background_tasks, session)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -240,6 +266,7 @@ async def confirm_email_change(
 @router.post("/reauth/request", status_code=status.HTTP_204_NO_CONTENT)
 async def request_reauth(
     request: Request,
+    background_tasks: BackgroundTasks,
     auth: AuthContext = Depends(get_verified_auth),
     session: AsyncSession = Depends(get_db),
 ) -> Response:
@@ -247,12 +274,14 @@ async def request_reauth(
     enforce_rate_limit(f"reauth:user:{auth.user.id}", 5, 600)
     enforce_rate_limit(f"reauth:ip:{ip}", 20, 600)
     await auth_service.request_reauth_code(session, user=auth.user)
+    await _schedule_otp_email(background_tasks, session)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/email/verify/request", status_code=status.HTTP_204_NO_CONTENT)
 async def request_email_verification(
     request: Request,
+    background_tasks: BackgroundTasks,
     auth: AuthContext = Depends(get_current_auth),
     session: AsyncSession = Depends(get_db),
 ) -> Response:
@@ -260,6 +289,7 @@ async def request_email_verification(
     enforce_rate_limit(f"verify-resend:user:{auth.user.id}", 5, 600)
     enforce_rate_limit(f"verify-resend:ip:{ip}", 20, 600)
     await auth_service.request_email_verification(session, user=auth.user)
+    await _schedule_otp_email(background_tasks, session)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

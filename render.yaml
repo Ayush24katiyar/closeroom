@@ -28,7 +28,19 @@ services:
         value: "true"
       - key: EMAIL_DNS_VALIDATION
         value: "true"
+      - key: SMTP_HOST
+        value: smtp-relay.brevo.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: EMAIL_FROM_EMAIL
+        sync: false
+      - key: EMAIL_FROM_NAME
+        value: CloseRoom
       - key: BILLING_ENABLED
         value: "false"
       - key: TRUSTED_PROXY_IPS
-        value: ""
+        value: "10.0.0.0/8"

@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     reminder_days_overdue: int = 1
     email_dns_validation: bool = True
     brevo_api_key: str = ""
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
     email_from_email: str = ""
     email_from_name: str = "CloseRoom"
     jobs_token: str = ""
