@@ -267,8 +267,9 @@ complete; Phase 4 adversarial review remains open.
 
 Configure these backend env vars in `backend/.env` (see `backend/.env.example`):
 
-- Email: SMTP (Brevo free SMTP: `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=587`,
-  `SMTP_USERNAME`, `SMTP_PASSWORD`) or the Brevo HTTPS API fallback (`BREVO_API_KEY`),
+- Email: SMTP (Brevo free SMTP: `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=2525`,
+  `SMTP_USERNAME`, `SMTP_PASSWORD`; Render blocks outbound 25/465/587, so 2525 is
+  required there) or the Brevo HTTPS API fallback (`BREVO_API_KEY`),
   plus `EMAIL_FROM_EMAIL` (must be a verified Brevo sender) and `EMAIL_FROM_NAME`.
   When a real transport is configured, OTP verification and password-reset emails are
   sent immediately in the background; otherwise sends are a development stub: the
