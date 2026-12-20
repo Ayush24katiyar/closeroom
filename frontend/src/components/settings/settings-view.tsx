@@ -21,6 +21,7 @@ import {
   verifyEmail,
 } from "@/lib/api/auth";
 import { ApiError, errorMessage } from "@/lib/api/http";
+import { OTP_PATTERN, sanitizeOtp } from "@/lib/otp";
 
 const REAUTH_COOLDOWN_SECONDS = 45;
 const CARD_STYLES = "rounded-xl border border-ink-200 bg-surface p-5 sm:p-6";
@@ -183,6 +184,10 @@ export function SettingsView() {
 
     setVerifyError(null);
     setEmailSuccess(null);
+    if (!/^\d{6}$/.test(verifyCode.trim())) {
+      setVerifyError("Enter the 6-digit code from your email.");
+      return;
+    }
     setVerifySubmitting(true);
     try {
       const result = await verifyEmail(verifyCode.trim());
@@ -250,6 +255,10 @@ export function SettingsView() {
     const trimmedEmail = newEmail.trim();
     setEmailChangeError(null);
     setEmailSuccess(null);
+    if (!user.has_password && !/^\d{6}$/.test(emailReauthCode.trim())) {
+      setEmailChangeError("Enter the 6-digit code from your email.");
+      return;
+    }
     setEmailChangeSubmitting(true);
     try {
       await requestEmailChange({
@@ -315,6 +324,10 @@ export function SettingsView() {
 
     setEmailChangeError(null);
     setEmailSuccess(null);
+    if (!/^\d{6}$/.test(emailChangeCode.trim())) {
+      setEmailChangeError("Enter the 6-digit code from your email.");
+      return;
+    }
     setEmailConfirmSubmitting(true);
     try {
       const targetEmail = newEmail;
@@ -359,6 +372,10 @@ export function SettingsView() {
     setPasswordSuccess(null);
     if (newPassword !== confirmPassword) {
       setConfirmError("Passwords do not match.");
+      return;
+    }
+    if (!user.has_password && !/^\d{6}$/.test(passwordReauthCode.trim())) {
+      setPasswordError("Enter the 6-digit code from your email.");
       return;
     }
 
@@ -512,10 +529,11 @@ export function SettingsView() {
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     maxLength={6}
+                    pattern={OTP_PATTERN}
                     placeholder="000000"
                     value={verifyCode}
                     onChange={(event) => {
-                      setVerifyCode(event.target.value);
+                      setVerifyCode(sanitizeOtp(event.target.value));
                       setVerifyError(null);
                       setEmailSuccess(null);
                     }}
@@ -616,10 +634,11 @@ export function SettingsView() {
                         inputMode="numeric"
                         autoComplete="one-time-code"
                         maxLength={6}
+                        pattern={OTP_PATTERN}
                         placeholder="000000"
                         value={emailReauthCode}
                         onChange={(event) => {
-                          setEmailReauthCode(event.target.value);
+                          setEmailReauthCode(sanitizeOtp(event.target.value));
                           setEmailReauthError(null);
                           setEmailSuccess(null);
                         }}
@@ -659,10 +678,11 @@ export function SettingsView() {
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     maxLength={6}
+                    pattern={OTP_PATTERN}
                     placeholder="000000"
                     value={emailChangeCode}
                     onChange={(event) => {
-                      setEmailChangeCode(event.target.value);
+                      setEmailChangeCode(sanitizeOtp(event.target.value));
                       setEmailChangeError(null);
                       setEmailSuccess(null);
                     }}
@@ -827,10 +847,11 @@ export function SettingsView() {
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     maxLength={6}
+                    pattern={OTP_PATTERN}
                     placeholder="000000"
                     value={passwordReauthCode}
                     onChange={(event) => {
-                      setPasswordReauthCode(event.target.value);
+                      setPasswordReauthCode(sanitizeOtp(event.target.value));
                       setPasswordReauthError(null);
                       setPasswordSuccess(null);
                     }}

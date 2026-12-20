@@ -566,6 +566,63 @@ async def test_verify_code_rejects_when_consumed_concurrently(
     assert getattr(exc_info.value, "code", None) == "invalid_code"
 
 
+async def test_verify_code_rejects_non_digits_without_consuming_attempt(
+    db_session, test_database
+):
+    firm = Firm(name=f"Otp Format Firm {uuid.uuid4().hex[:8]}")
+    db_session.add(firm)
+    await db_session.flush()
+    user = User(
+        firm_id=firm.id,
+        email=_unique_email("otpformat"),
+        password_hash=None,
+        full_name="Otp Format User",
+        role="owner",
+    )
+    db_session.add(user)
+    await db_session.flush()
+    code = await issue_code(
+        db_session, user_id=user.id, email=user.email, purpose="verify_email"
+    )
+    assert code is not None
+    await db_session.commit()
+
+    for bad in ("12ab56", "12345", "1234567", "１２３４５６"):
+        with pytest.raises(AppError) as exc_info:
+            await verify_code(
+                db_session,
+                user_id=user.id,
+                email=user.email,
+                purpose="verify_email",
+                code=bad,
+            )
+        assert exc_info.value.code == "invalid_code"
+        assert exc_info.value.status_code == 400
+
+    async with test_database.sessionmaker() as fresh:
+        row = await fresh.scalar(
+            select(VerificationCode).where(VerificationCode.user_id == user.id)
+        )
+        assert row is not None
+        assert row.attempts == 0
+        assert row.consumed_at is None
+
+    await verify_code(
+        db_session,
+        user_id=user.id,
+        email=user.email,
+        purpose="verify_email",
+        code=f" {code} ",
+    )
+    await db_session.commit()
+    async with test_database.sessionmaker() as fresh:
+        row = await fresh.scalar(
+            select(VerificationCode).where(VerificationCode.user_id == user.id)
+        )
+        assert row is not None
+        assert row.consumed_at is not None
+
+
 async def test_concurrent_issue_and_verify_do_not_deadlock(
     db_session, test_database
 ):

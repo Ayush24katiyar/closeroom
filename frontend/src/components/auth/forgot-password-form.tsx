@@ -11,6 +11,7 @@ import { IconArrowRight } from "@/components/ui/icons";
 import { Spinner } from "@/components/ui/spinner";
 import { forgotPassword, resetPassword } from "@/lib/api/auth";
 import { ApiError, errorMessage } from "@/lib/api/http";
+import { OTP_PATTERN, sanitizeOtp } from "@/lib/otp";
 
 const RESEND_COOLDOWN_SECONDS = 45;
 
@@ -82,6 +83,10 @@ export function ForgotPasswordForm() {
 
     setError(null);
     setConfirmError(null);
+    if (!/^\d{6}$/.test(code.trim())) {
+      setError("Enter the 6-digit code from your email.");
+      return;
+    }
     if (newPassword !== confirmPassword) {
       setConfirmError("Passwords do not match.");
       return;
@@ -199,10 +204,11 @@ export function ForgotPasswordForm() {
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 maxLength={6}
+                pattern={OTP_PATTERN}
                 placeholder="000000"
                 value={code}
                 onChange={(event) => {
-                  setCode(event.target.value);
+                  setCode(sanitizeOtp(event.target.value));
                   setError(null);
                 }}
                 disabled={submitting}

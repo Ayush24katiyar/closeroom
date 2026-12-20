@@ -17,6 +17,7 @@ import {
   verifyEmail,
 } from "@/lib/api/auth";
 import { ApiError, errorMessage } from "@/lib/api/http";
+import { OTP_PATTERN, sanitizeOtp } from "@/lib/otp";
 
 const RESEND_COOLDOWN_SECONDS = 45;
 
@@ -204,10 +205,11 @@ export function VerifyEmailView() {
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={6}
+            pattern={OTP_PATTERN}
             placeholder="000000"
             value={code}
             onChange={(event) => {
-              setCode(event.target.value);
+              setCode(sanitizeOtp(event.target.value));
               setError(null);
             }}
             disabled={submitting}

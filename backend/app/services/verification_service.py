@@ -90,6 +90,9 @@ async def verify_code(
     code: str,
 ) -> None:
     """Validate and consume the latest matching code, or raise 400 invalid_code."""
+    code = code.strip()
+    if len(code) != 6 or not code.isascii() or not code.isdigit():
+        raise _invalid_code_error()
     normalized_email = normalize_email(email)
     row = await VerificationRepository(session).get_latest_active(
         user_id, purpose, email=normalized_email
